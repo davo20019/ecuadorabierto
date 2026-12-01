@@ -223,9 +223,10 @@
               <tr>
                 <td><code>sri_get_taxpayer</code> <em>en vivo</em></td>
                 <td>
-                  Una empresa o entidad pública por <code>ruc</code> de 13
-                  dígitos: razón social, estado, actividad, régimen, fechas,
-                  establecimientos y las marcas del SRI de contribuyente
+                  Cualquier contribuyente por <code>ruc</code> de 13 dígitos:
+                  razón social, estado, actividad, régimen, fechas,
+                  representantes legales, establecimientos con su dirección
+                  y las marcas del SRI de contribuyente
                   fantasma y transacciones inexistentes.
                 </td>
               </tr>
@@ -233,9 +234,10 @@
           </table>
         </div>
         <p class="muted">
-          Solo sociedades y entidades públicas (tercer dígito 9 o 6); los RUC
-          de personas naturales se rechazan y nunca se devuelve el
-          representante legal. Usa la consulta pública de RUC del SRI, que no
+          Incluye sociedades, entidades públicas y personas naturales, tal
+          como los muestra la consulta del SRI. Los datos de personas
+          naturales son datos personales (LOPDP): úsalos con un fin
+          legítimo. Usa la consulta pública de RUC del SRI, que no
           es una API publicada y puede cambiar. REST:
           <code>/api/sri/taxpayers/:ruc</code>.
         </p>

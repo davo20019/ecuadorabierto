@@ -82,7 +82,7 @@ try {
       id: sets.data.results[0].id,
     });
     assert.ok(Array.isArray(set.data.files));
-    // A natural person's RUC (third digit < 6) is refused before SRI is called.
+    // An unknown RUC is an error, not an empty record.
     assert.equal(
       (
         await client.callTool({
@@ -94,7 +94,8 @@ try {
     );
     const company = await call("sri_get_taxpayer", { ruc: "1790016919001" });
     assert.ok(company.data.name && company.data.status);
-    assert.ok(!JSON.stringify(company).includes("representante"));
+    assert.ok(Array.isArray(company.data.legalRepresentatives));
+    assert.equal(company.data.branches.list.length, company.data.branches.total);
     const pubs = await call("datos_list_publishers");
     assert.ok(pubs.data.length > 1);
   }

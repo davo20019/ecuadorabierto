@@ -6,7 +6,7 @@ Modules:
 
 - **Compras públicas** explores Ecuador's public procurement: what public entities buy, who supplies it, and how much is awarded. Entity pages are built from SERCOP's Open Contracting Data Standard (OCDS) bulk files; contract search queries SERCOP's OCDS API live.
 - **Presupuesto** shows execution of the Presupuesto General del Estado per central-government unit: initial, adjusted, committed, accrued and paid. It comes from the finance ministry's eSIGEF system (now Ministerio de Desarrollo Económico y Productivo): its monthly open-data files on datosabiertos.gob.ec when they cover the period, otherwise its public budget report server, which is current to the last closed month.
-- **SRI** looks up a company or public entity in the SRI's RUC registry (status, activity, regime, dates, branches, and the SRI's ghost-taxpayer flags). It calls the endpoints behind the SRI's public Consulta de RUC page live; they are not a published API and may change. Natural persons are never looked up.
+- **SRI** looks up any taxpayer in the SRI's RUC registry (status, activity, regime, dates, legal representatives, every branch with its address, and the SRI's ghost-taxpayer flags). It calls the endpoints behind the SRI's public Consulta de RUC page live and returns what that page shows; they are not a published API and may change.
 - **Catálogo de datos** searches Ecuador's national open-data catalog (datosabiertos.gob.ec) live through its CKAN API.
 
 Modules are added only where an upstream API exists to find or query the data. Elections (CNE), INEC census tables, National Assembly and Contraloría were evaluated and are not built: their sources have no API, sit behind bot protection, or publish no machine-readable files.
@@ -33,7 +33,7 @@ Each module uses the same layout, so adding one means adding a data script, a pa
 - Explore monthly amounts, top suppliers, largest awards, and neutral review signals.
 - Search individual contracts live in SERCOP's OCDS API.
 - See each ministry's budget, how much it has spent, and in what.
-- Check a supplier company's RUC status and SRI flags.
+- Check any supplier's RUC status, representatives, branches and SRI flags.
 - Search the national open-data catalog and reach the original files.
 - Query everything through REST or 14 MCP tools.
 - Deploy on Cloudflare Workers with Static Assets, without a database.
@@ -123,12 +123,12 @@ Transport: **Streamable HTTP**. Public access, read-only, no token required. Add
 | `compras_get_entity`       | Monthly amounts, suppliers, largest awards, and signals for a 13-digit buyer `ruc`    |
 | `compras_list_provinces`   | Province rankings; `local_only` defaults to true                                      |
 | `compras_search_processes` | Live: search SERCOP processes by `year`, `query`, `buyer`, `supplier`; 10 per `page`  |
-| `compras_get_process`      | Live: one process by `ocid` (tender, awards, contracts); company RUCs only           |
+| `compras_get_process`      | Live: one process by `ocid` (tender, awards, contracts, supplier RUCs)               |
 | `presupuesto_get_dataset_info` | Cut-off month, national totals, year-to-date curve, source dataset, license        |
 | `presupuesto_search_entities`  | Search budget units (UDAF) by `query` and `sector`; `limit`, `offset`             |
 | `presupuesto_get_entity`   | One unit by `code`: groups, monthly curve; budget types, units, items if `detail` is `full` |
 | `presupuesto_list_groups`  | National totals by spending group                                                     |
-| `sri_get_taxpayer`         | Live: company or public entity by 13-digit `ruc` (third digit 9 or 6)                 |
+| `sri_get_taxpayer`         | Live: any taxpayer by 13-digit `ruc`: status, representatives, branches, SRI flags   |
 | `datos_search_datasets`    | Live: search datosabiertos.gob.ec by `query` and `publisher`; `limit`, `offset`       |
 | `datos_get_dataset`        | Live: one catalog entry by `id` with license and download links                       |
 | `datos_list_publishers`    | Live: publishing institutions and their dataset counts                                |
@@ -151,7 +151,7 @@ Example question: “Find Cuenca's municipality, check the available period, and
 - `GET /api/presupuesto/entities?q=salud&sector=…&limit=20`
 - `GET /api/presupuesto/entities/:code`
 - `GET /api/presupuesto/groups`
-- `GET /api/sri/taxpayers/:ruc` (live; companies and public entities only)
+- `GET /api/sri/taxpayers/:ruc` (live)
 - `GET /api/datos/datasets?q=impuestos&publisher=…&limit=20&offset=0` (live)
 - `GET /api/datos/datasets/:id` (live)
 - `GET /api/datos/publishers` (live)
@@ -184,8 +184,8 @@ The pre-module paths (`/api/meta`, `/api/buyers`, `/api/provinces`) remain as al
 - Monthly totals group awards by their source bulk-file month. Updated awards appearing in multiple files are deduplicated, with later files taking precedence; the monthly chart is not a cash-flow statement.
 - Where an award has multiple suppliers, its value is split equally for supplier aggregation.
 - Review signals are patterns worth examining, not evidence of wrongdoing. Verify the original SERCOP record.
-- Supplier identifiers are omitted from generated output. Public supplier names remain visible. Live process records include a supplier's RUC only when it is a company (third digit 9).
-- SRI lookups cover companies and public entities only; RUCs of natural persons are rejected before the SRI is called, and legal representatives are never returned. The ghost-taxpayer and nonexistent-transactions flags are the SRI's own designations. The lookup is not a published API, has no stated reuse license, and may stop working without notice.
+- Supplier identifiers are omitted from generated output. Public supplier names remain visible. Live process records include each supplier's RUC.
+- SRI lookups return what the SRI's public page shows for any RUC, including natural persons (whose RUC is their cédula plus `001`) and legal representatives' names and cédulas. That is personal data under Ecuador's Ley Orgánica de Protección de Datos Personales; reuse it for a legitimate purpose and do not build profiles of individuals. The ghost-taxpayer and nonexistent-transactions flags are the SRI's own designations. The lookup is not a published API, has no stated reuse license, and may stop working without notice.
 - Data is a static snapshot. Check metadata for coverage and generation time.
 - Presupuesto covers the Presupuesto General del Estado only. Municipalities, prefectures, parishes, IESS and public companies have their own budgets and are not included, so presupuesto and compras cover different sets of entities. Figures are cumulative year to date; `devengado` (accrued) is the execution measure. Some budget units are accounting units such as debt service or transfers.
 - Live results reflect SERCOP and datosabiertos.gob.ec at the time of the request (cached up to an hour). Catalog descriptions are written by each publisher, and each dataset has its own license.

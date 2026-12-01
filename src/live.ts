@@ -3,8 +3,8 @@
 // - SERCOP OCDS API: search procurement processes and read one record by ocid.
 // - datosabiertos.gob.ec CKAN API: search and describe Ecuador's open-data catalog.
 // - SRI RUC lookup: the endpoints behind SRI's public "Consulta de RUC" page. They are
-//   not a published API and may change without notice; only companies and public
-//   entities are looked up, and legal representatives are never returned.
+//   not a published API and may change without notice. Everything the page shows is
+//   returned, for any RUC: natural persons, legal representatives and every branch.
 //
 // Upstream servers are slow, return 503s, and SERCOP allows 60 requests per window per
 // IP (shared with every other Worker on the same Cloudflare egress IP). So every call
@@ -57,7 +57,9 @@ async function upstream(url: string, source: string): Promise<unknown> {
   } catch {
     throw new UpstreamError(`${source} did not respond. Try again later.`, 504);
   }
-  if (res.status === 404) throw new UpstreamError("Not found", 404);
+  // SRI answers an unknown RUC with 204 and no body.
+  if (res.status === 404 || res.status === 204)
+    throw new UpstreamError("Not found", 404);
   if (!res.ok)
     throw new UpstreamError(
       `${source} returned HTTP ${res.status}. Try again later.`,
@@ -189,10 +191,6 @@ export async function searchProcesses(p: {
 
 type Party = { id?: string; name?: string };
 
-// RUC third digit: 9 = company (sociedad), 6 = public entity, 0-5 = natural person,
-// whose RUC is their cédula plus 001. Only the first two are ever published.
-export const isOrgRuc = (ruc: string | null | undefined): ruc is string =>
-  !!ruc && /^\d{2}[69]\d{10}$/.test(ruc);
 type Release = {
   ocid: string;
   date?: string;
@@ -222,8 +220,8 @@ type Release = {
   }[];
 };
 
-// A compiled OCDS record, reduced to what a reader needs. Supplier and party
-// identifiers are dropped: a natural person's RUC contains their cédula.
+// A compiled OCDS record, reduced to what a reader needs. Each supplier keeps its
+// RUC so it can be looked up with sri_get_taxpayer.
 export async function getProcess(ocid: string) {
   const got = await getJson(
     `${SERCOP}/record?ocid=${encodeURIComponent(ocid)}`,
@@ -258,13 +256,12 @@ export async function getProcess(ocid: string) {
       date: a.date ?? null,
       status: a.status ?? null,
       amount: num(a.value?.amount),
-      // Company RUCs let agents chain into sri_get_taxpayer; people's are dropped.
       suppliers: (a.suppliers ?? [])
         .filter((s) => s.name)
-        .map((s) => {
-          const ruc = (s.id?.match(/(\d{13})/) || [])[1];
-          return { name: s.name!, ruc: isOrgRuc(ruc) ? ruc : null };
-        }),
+        .map((s) => ({
+          name: s.name!,
+          ruc: (s.id?.match(/(\d{13})/) || [])[1] ?? null,
+        })),
       description: a.description ?? null,
       items: (a.items ?? []).slice(0, 25).map((i) => ({
         description: i.description ?? null,
@@ -442,10 +439,12 @@ type SriTaxpayer = {
   motivoCancelacionSuspension: string | null;
   contribuyenteFantasma: string | null;
   transaccionesInexistente: string | null;
-  // representantesLegales is deliberately never read.
+  representantesLegales?: { identificacion: string | null; nombre: string | null }[] | null;
 };
 type SriBranch = {
   nombreFantasiaComercial: string | null;
+  tipoEstablecimiento: string | null;
+  numeroEstablecimiento: string | null;
   direccionCompleta: string | null;
   estado: string | null;
   matriz: string | null;
@@ -460,11 +459,6 @@ const place = (v: string | null | undefined) =>
   v?.split(" / ").slice(0, 3).join(" / ").trim() || null;
 
 export async function getTaxpayer(ruc: string) {
-  if (!isOrgRuc(ruc))
-    throw new UpstreamError(
-      "Only company (third digit 9) and public-entity (third digit 6) RUCs can be looked up. Natural persons are excluded.",
-      400,
-    );
   const got = await getJson(
     `${SRI}/ConsultaRuc/obtenerPorNumerosRuc?&ruc=${ruc}`,
     "SRI",
@@ -506,6 +500,10 @@ export async function getTaxpayer(ruc: string) {
     // SRI's own designations; a "SI" is SRI's finding, not ours.
     ghostTaxpayer: yes(t.contribuyenteFantasma),
     nonexistentTransactions: yes(t.transaccionesInexistente),
+    legalRepresentatives: (t.representantesLegales ?? []).map((r) => ({
+      id: r.identificacion,
+      name: r.nombre,
+    })),
     dates: {
       started: day(dates.fechaInicioActividades),
       ceased: day(dates.fechaCese),
@@ -519,6 +517,14 @@ export async function getTaxpayer(ruc: string) {
         ? { name: head.nombreFantasiaComercial, location: place(head.direccionCompleta) }
         : null,
       openByProvince: byProvince,
+      list: branches.map((b) => ({
+        number: b.numeroEstablecimiento,
+        name: b.nombreFantasiaComercial,
+        type: b.tipoEstablecimiento,
+        status: b.estado,
+        headOffice: b.matriz === "SI",
+        address: b.direccionCompleta,
+      })),
     },
     url: SRI_SOURCE.sourceUrl,
     fetchedAt: got.fetchedAt,
