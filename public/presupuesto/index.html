@@ -6,7 +6,7 @@
     <title>Presupuesto del Estado · Ecuador Abierto</title>
     <meta
       name="description"
-      content="Cuánto dinero tiene cada ministerio e institución del Gobierno central del Ecuador y cuánto ha gastado de verdad. Datos oficiales del Ministerio de Economía y Finanzas."
+      content="Cuánto dinero tiene cada ministerio e institución del Gobierno central del Ecuador y cuánto ha gastado de verdad. Datos oficiales del Ministerio de Desarrollo Económico y Productivo."
     />
     <link rel="canonical" href="https://ecuadorabierto.com/presupuesto/" />
     <meta name="theme-color" content="#034ea2" />
@@ -39,13 +39,12 @@
         "@context": "https://schema.org",
         "@type": "Dataset",
         "name": "Ejecución del Presupuesto General del Estado del Ecuador por institución",
-        "description": "Presupuesto inicial, codificado, comprometido, devengado y pagado de cada unidad del Presupuesto General del Estado, a partir de los datos abiertos del Ministerio de Economía y Finanzas.",
+        "description": "Presupuesto inicial, codificado, devengado y pagado de cada unidad del Presupuesto General del Estado, mes a mes, a partir de la información oficial de ejecución presupuestaria del Ministerio de Desarrollo Económico y Productivo (eSIGEF).",
         "url": "https://ecuadorabierto.com/presupuesto/",
         "inLanguage": "es-EC",
         "spatialCoverage": { "@type": "Place", "name": "Ecuador" },
         "isAccessibleForFree": true,
-        "license": "http://www.opendefinition.org/licenses/cc-by",
-        "isBasedOn": "https://www.datosabiertos.gob.ec/organization/ministerio-de-economia-y-finanzas",
+        "isBasedOn": "https://www.economicoproductivo.gob.ec/ejecucion-presupuestaria/",
         "creator": {
           "@type": "Organization",
           "name": "Ecuador Abierto",
@@ -80,7 +79,7 @@
       <div class="wrap">
         <div class="eyebrow">
           <span class="live-dot"></span> DATOS OFICIALES DEL MINISTERIO DE
-          ECONOMÍA Y FINANZAS
+          DESARROLLO ECONÓMICO Y PRODUCTIVO
         </div>
         <h1>El presupuesto.<br /><em>Lo que se tiene y lo que se gasta.</em></h1>
         <p class="intro">
@@ -259,7 +258,11 @@
     <div class="kpi"><b>${usd(meta.devengado, true)}</b><span>ya gastados ${cutoff()} (${pct(meta.execution)})</span></div>
     <div class="kpi"><b>${meta.entities.toLocaleString("es-EC")}</b><span>instituciones del Gobierno central</span></div>`;
         document.getElementById("foot").innerHTML = `
-    <p><b>De dónde salen estos datos:</b> del ${esc(meta.source)}, publicado en el <a href="${meta.sourceUrl}" rel="noopener">portal de datos abiertos</a> (licencia <a href="${meta.licenseUrl}" rel="noopener">${esc(meta.license)}</a>). Las cifras llegan ${cutoff()}; el Ministerio las publica con retraso. Última actualización de esta página: ${new Date(meta.generated).toLocaleDateString("es-EC", { day: "numeric", month: "long", year: "numeric" })}.</p>
+    <p><b>De dónde salen estos datos:</b> ${
+      meta.detail === "full"
+        ? `del ${esc(meta.source)}, publicado en el <a href="${meta.sourceUrl}" rel="noopener">portal de datos abiertos</a> (licencia <a href="${meta.licenseUrl}" rel="noopener">${esc(meta.license)}</a>). Las cifras llegan ${cutoff()}; el Ministerio las publica con retraso.`
+        : `del ${esc(meta.source)}, tomados de su <a href="${meta.sourceUrl}" rel="noopener">consulta pública de ejecución presupuestaria</a>. Las cifras llegan ${cutoff()}, el último mes cerrado. Desde mayo de 2025 el Ministerio ya no publica en el portal de datos abiertos el detalle por oficina y por partida, así que aquí se muestra el gasto por tipo.`
+    } Última actualización de esta página: ${new Date(meta.generated).toLocaleDateString("es-EC", { day: "numeric", month: "long", year: "numeric" })}.</p>
     <p><b>Qué significa cada cifra:</b> el <i>presupuesto</i> es el monto codificado, es decir, lo aprobado para el año con sus cambios. <i>Gastado</i> es lo devengado: obras, bienes o servicios ya recibidos que el Estado debe pagar. <i>Pagado</i> es lo que ya salió de la caja.</p>
     <p><b>Qué no incluye:</b> solo cubre el Presupuesto General del Estado. Los municipios, prefecturas, juntas parroquiales, el IESS y las empresas públicas tienen presupuestos propios y no aparecen aquí. Algunas filas, como "Deuda pública" o "Ingresos y transferencias", son cuentas del Estado, no instituciones.</p>
     <p>Ecuador Abierto es un proyecto independiente; no es una página del gobierno.</p>`;
@@ -374,12 +377,16 @@
         .map((g) => bar(esc(nice(g.name)), g.name, g.devengado, g.codificado, maxG))
         .join("")}</div>
     </div>
-    <div class="card">
+    ${
+      d.topItems.length
+        ? `<div class="card">
       <h2>Sus gastos más grandes</h2>
       <div class="table-scroll"><table><thead><tr><th>Para qué</th><th class="num">Presupuesto</th><th class="num">Gastado</th></tr></thead><tbody>
       ${d.topItems.map((i) => `<tr><td>${esc(nice(i.name))}</td><td class="num">${usd(i.codificado)}</td><td class="num">${usd(i.devengado)}</td></tr>`).join("")}
       </tbody></table></div>
-    </div>
+    </div>`
+        : ""
+    }
     ${
       d.unitCount > 1
         ? `<div class="card">

@@ -1,27 +1,37 @@
-// Builds the presupuesto module from the Ministerio de Economía y Finanzas (MEF)
-// monthly "Ejecución de Gasto del PGE" files on datosabiertos.gob.ec.
+// Builds the presupuesto module: execution of the Presupuesto General del Estado (PGE)
+// per UDAF (financial administration unit), cumulative for the year to a cut-off month.
 //
-//   node scripts/build-presupuesto.mjs                    # latest year and month published
-//   node scripts/build-presupuesto.mjs --year 2025        # latest month published for 2025
+//   node scripts/build-presupuesto.mjs                    # latest closed month
+//   node scripts/build-presupuesto.mjs --year 2025        # latest month for 2025
 //   node scripts/build-presupuesto.mjs --year 2025 --month 3
+//   node scripts/build-presupuesto.mjs --source cognos    # or ckan: force one source
 //
-// The files are found through the portal's CKAN API (package_search), not hardcoded
-// links, so new months are picked up as MEF publishes them. Each file is cumulative
-// for the year up to its cut-off month. The cut-off month gives the full detail;
-// earlier months of the same year give the year-to-date curve.
+// Two sources, both fed by the ministry's eSIGEF system:
+//
+// - ckan: the monthly "Ejecución de Gasto del PGE" files on datosabiertos.gob.ec, found
+//   through the portal's CKAN API. Full detail (units, items, budget types, committed),
+//   but the ministry stopped uploading them after May 2025.
+// - cognos: the public report server behind the ministry's Ejecución Presupuestaria
+//   page (see cognos.mjs), current to the last closed month. One report per UDAF gives
+//   totals by spending group for every month; it has no units, items or committed.
+//
+// By default the cut-off is the latest month Cognos has data for, never the month in
+// progress. The ckan files are used when they cover that year and month, else Cognos.
 //
 // Output (public/data/presupuesto/):
-//   meta.json      cut-off, totals, source dataset, license
-//   entities.json  one row per UDAF (financial administration unit)
+//   meta.json      cut-off, totals, source, license
+//   entities.json  one row per UDAF
 //   groups.json    national totals by spending group (grupo de gasto)
-//   e/<code>.json  detail per UDAF: groups, budget types, units, items, monthly curve
+//   e/<code>.json  detail per UDAF: groups, monthly curve, and with ckan also budget
+//                  types, units and items
 //
-// The build fails, and leaves the previous snapshot in place, if the portal cannot be
-// reached or a file is missing the expected columns.
+// The build fails, and leaves the previous snapshot in place, if a source cannot be
+// reached or returns data that does not add up.
 
 import { mkdir, writeFile, readFile, rm, stat, rename } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { runReport, promptOptions, REPORT_PAGE } from "./cognos.mjs";
 
 const ROOT = path.resolve(
   path.dirname(new URL(import.meta.url).pathname),
@@ -213,18 +223,12 @@ function groupBy(rows, key, name) {
     .sort((a, b) => b.codificado - a.codificado);
 }
 
-async function main() {
-  await mkdir(CACHE, { recursive: true });
-  const all = await catalog();
-  if (!all.length) throw new Error("No MEF spending datasets found on the portal");
-  const year = Number(args.year ?? Math.max(...all.map((e) => e.year)));
-  const ofYear = all
-    .filter((e) => e.year === year && (!args.month || e.month <= Number(args.month)))
-    .sort((a, b) => a.month - b.month);
-  if (!ofYear.length) throw new Error(`No MEF spending datasets for ${year}`);
+// ---------- ckan: monthly files on datosabiertos.gob.ec ----------
+
+async function fromCkan(ofYear, year) {
   const latest = ofYear.at(-1);
   console.log(
-    `MEF PGE spending ${year}, months ${ofYear.map((e) => e.month).join(", ")} (cut-off ${latest.month})`,
+    `ckan: PGE spending ${year}, months ${ofYear.map((e) => e.month).join(", ")} (cut-off ${latest.month})`,
   );
 
   // Year-to-date curve: one total per UDAF per published month.
@@ -273,16 +277,10 @@ async function main() {
     if (!byUdaf.has(r.CODIGO_UDAF)) byUdaf.set(r.CODIGO_UDAF, []);
     byUdaf.get(r.CODIGO_UDAF).push(r);
   }
-
-  // Write to a temp dir, then swap, so a failure never leaves a half-written snapshot.
-  const TMP = OUT + ".tmp";
-  await rm(TMP, { recursive: true, force: true });
-  await mkdir(path.join(TMP, "e"), { recursive: true });
-
-  const index = [];
+  const details = [];
   for (const [code, list] of byUdaf) {
     const totals = fin(list.reduce(add, zero()));
-    const detail = {
+    details.push({
       code,
       name: list[0].NOMBRE_UDAF,
       sector: list[0].NOMBRE_SECTOR,
@@ -296,51 +294,326 @@ async function main() {
       unitCount: new Set(list.map((r) => r.CODIGO_EOD)).size,
       topItems: groupBy(list, "ITEM", "NOMBRE_ITEM").slice(0, 20),
       monthly: curve.get(code) ?? [],
-    };
-    await writeFile(path.join(TMP, "e", `${code}.json`), JSON.stringify(detail));
+    });
+  }
+
+  const totals = fin(rows.reduce(add, zero()));
+  return {
+    details,
+    groups: groupBy(rows, "GRUPO_GASTO", "NOMBRE_GRUPO"),
+    meta: {
+      year,
+      month: latest.month,
+      months: ofYear.map((e) => e.month),
+      ...totals,
+      execution: rate(totals),
+      national,
+      detail: "full",
+      source: "Ministerio de Economía y Finanzas, Ejecución de Gasto del PGE (eSIGEF)",
+      sourceUrl: `https://www.datosabiertos.gob.ec/dataset/${latest.pkg.name}`,
+      dataset: latest.pkg.name,
+      datasetModified: latest.pkg.metadata_modified,
+      license: latest.pkg.license_title || "Creative Commons Attribution",
+      licenseUrl:
+        latest.pkg.license_url || "http://www.opendefinition.org/licenses/cc-by",
+    },
+  };
+}
+
+// ---------- cognos: the ministry's report server ----------
+
+const REPORT = "Ejecución - Consolidada por Grupo_P";
+const MONTH_LABELS = MONTHS.map((m) => m[0].toUpperCase() + m.slice(1));
+const CONCURRENCY = 3;
+
+// The sector filter on the site is the PGE's two "ámbitos". The ckan files name them;
+// Cognos does not, so they are told apart by name (checked against the 2025 files).
+const SECTOR_ADMIN = "ADMINISTRACION DEL ESTADO";
+const SECTOR_HIGHER_ED = "ENTIDADES DE EDUCACION SUPERIOR";
+const higherEd = (name) =>
+  /^(UNIVERSIDAD|ESCUELA (SUPERIOR )?POLITECNICA|INSTITUTO DE ALTOS ESTUDIOS NACIONALES|INSTITUTO SUPERIOR TECNOLOGICO DE ARTES)\b/.test(
+    name,
+  );
+
+// "Grupo  Inicial  Codificado Enero  Devengado Enero  Percibido Enero ... Diciembre",
+// one row per spending group plus "Total". Every month is cumulative year to date;
+// months after the last one with data repeat it.
+function parseGroups(text, label) {
+  // An entity with nothing in the period comes back as a blank file. Anything it
+  // hides is caught when the entities are checked against the national report.
+  if (!text.trim()) return { groups: [], total: null };
+  const lines = text
+    .split(/\r\n?|\n/)
+    .filter((l) => l.trim())
+    .map((l) => l.split("\t").map((c) => c.trim()));
+  const header = lines[0] ?? [];
+  const at = (k) => header.indexOf(k);
+  const cols = MONTH_LABELS.map((m) => ({
+    codificado: at(`Codificado ${m}`),
+    devengado: at(`Devengado ${m}`),
+    pagado: at(`Percibido ${m}`),
+  }));
+  if (header[0] !== "Grupo" || at("Inicial") < 0 || cols.some((c) => Object.values(c).includes(-1)))
+    throw new Error(`${label}: unexpected columns ${header.slice(0, 5).join(", ")}...`);
+  const num = (s) => {
+    const n = Number(s);
+    if (!Number.isFinite(n)) throw new Error(`${label}: bad amount "${s}"`);
+    return n;
+  };
+  const groups = [];
+  let total = null;
+  for (const r of lines.slice(1)) {
+    const months = cols.map((c) => ({
+      codificado: num(r[c.codificado]),
+      devengado: num(r[c.devengado]),
+      pagado: num(r[c.pagado]),
+    }));
+    const row = { inicial: num(r[at("Inicial")]), months };
+    if (r[0] === "Total") total = row;
+    else {
+      const m = r[0].match(/^(\d{2})\d{4} - (.+)$/);
+      if (!m) throw new Error(`${label}: unexpected group "${r[0]}"`);
+      groups.push({ code: m[1], name: m[2], ...row });
+    }
+  }
+  if (groups.length && !total) throw new Error(`${label}: no Total row`);
+  return { groups, total };
+}
+
+// Totals at `month` (1-12), in the snapshot's shape. Cognos has no committed amount.
+const atMonth = (row, month) => ({
+  inicial: round(row.inicial),
+  codificado: round(row.months[month - 1].codificado),
+  comprometido: null,
+  devengado: round(row.months[month - 1].devengado),
+  pagado: round(row.months[month - 1].pagado),
+});
+
+const curveOf = (row, upTo) =>
+  row.months.slice(0, upTo).map((m, i) => ({
+    month: i + 1,
+    codificado: round(m.codificado),
+    devengado: round(m.devengado),
+    pagado: round(m.pagado),
+  }));
+
+// Calendar year and month in Ecuador now.
+function today() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Guayaquil",
+    year: "numeric",
+    month: "numeric",
+  }).formatToParts(new Date());
+  const get = (t) => Number(parts.find((p) => p.type === t).value);
+  return { year: get("year"), month: get("month") };
+}
+
+// National report for `year`, and the cut-off: the last month whose accrued total
+// moved, capped at the last closed month for the current year and at --month.
+async function cognosNational(year) {
+  const csv = await retry(`cognos national ${year}`, () =>
+    runReport(REPORT, { p_ejercicio: String(year), p_tipo: "G", p_mes: "12" }),
+  );
+  const national = parseGroups(csv, `national ${year}`);
+  if (!national.total) return { national, cutoff: 0 };
+  const dev = national.total.months.map((m) => m.devengado);
+  let cutoff = 0;
+  for (let m = 1; m <= 12; m++) if (dev[m - 1] !== (dev[m - 2] ?? 0)) cutoff = m;
+  const now = today();
+  if (year === now.year) cutoff = Math.min(cutoff, now.month - 1);
+  if (year > now.year) cutoff = 0;
+  if (args.month) cutoff = Math.min(cutoff, Number(args.month));
+  return { national, cutoff };
+}
+
+async function pool(items, n, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: n }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        out[i] = await fn(items[i], i);
+      }
+    }),
+  );
+  return out;
+}
+
+async function fromCognos(year, { national, cutoff }) {
+  const mes = String(cutoff).padStart(2, "0");
+  const prompt = await retry("cognos entity list", () =>
+    runReport(REPORT, { p_ejercicio: String(year), p_tipo: "G", p_mes: mes }, { format: "HTML" }),
+  );
+  const entities = promptOptions(prompt, "Entidad Pública").map((o) => ({
+    code: o.value,
+    name: o.text.replace(/^\d+\s*-\s*/, ""),
+  }));
+  if (entities.length < 50)
+    throw new Error(`cognos: only ${entities.length} entities listed for ${year}`);
+  console.log(
+    `cognos: PGE spending ${year}, cut-off ${MONTH_LABELS[cutoff - 1]}, ${entities.length} entities`,
+  );
+
+  let done = 0;
+  const parsed = await pool(entities, CONCURRENCY, async (e) => {
+    const csv = await retry(`${e.code} ${e.name}`, () =>
+      runReport(REPORT, { p_ejercicio: String(year), p_tipo: "G", p_mes: mes, p_UDAF: e.code }),
+    );
+    const r = parseGroups(csv, `${e.code} ${e.name}`);
+    if (++done % 25 === 0 || done === entities.length)
+      console.log(`  ${done}/${entities.length}`);
+    return r;
+  });
+
+  const details = [];
+  entities.forEach((e, i) => {
+    const { groups, total } = parsed[i];
+    if (!total) return; // no budget this year
+    const totals = atMonth(total, cutoff);
+    if (!totals.inicial && !totals.codificado && !totals.devengado) return;
+    details.push({
+      code: e.code,
+      name: e.name,
+      sector: higherEd(e.name) ? SECTOR_HIGHER_ED : SECTOR_ADMIN,
+      ...totals,
+      execution: rate(totals),
+      byGroup: groups
+        .map((g) => ({ code: g.code, name: g.name, ...atMonth(g, cutoff) }))
+        .sort((a, b) => b.codificado - a.codificado),
+      byType: [],
+      units: [],
+      unitCount: 0,
+      topItems: [],
+      monthly: curveOf(total, cutoff),
+    });
+  });
+
+  // The entities must add up to the national report, or something was missed.
+  const nat = atMonth(national.total, cutoff);
+  for (const k of ["codificado", "devengado"]) {
+    const sum = details.reduce((s, d) => s + d[k], 0);
+    if (Math.abs(sum - nat[k]) > Math.max(1, nat[k] * 0.001))
+      throw new Error(
+        `cognos: entities add up to ${Math.round(sum)} ${k}, national report says ${Math.round(nat[k])}`,
+      );
+  }
+
+  return {
+    details,
+    groups: national.groups
+      .map((g) => ({ code: g.code, name: g.name, ...atMonth(g, cutoff) }))
+      .sort((a, b) => b.codificado - a.codificado),
+    meta: {
+      year,
+      month: cutoff,
+      months: Array.from({ length: cutoff }, (_, i) => i + 1),
+      ...nat,
+      execution: rate(nat),
+      national: curveOf(national.total, cutoff),
+      detail: "groups",
+      source:
+        "Ministerio de Desarrollo Económico y Productivo, Ejecución Presupuestaria (eSIGEF)",
+      sourceUrl: REPORT_PAGE,
+      dataset: REPORT,
+      datasetModified: null,
+      license: null,
+      licenseUrl: null,
+    },
+  };
+}
+
+// ---------- output ----------
+
+// Write to a temp dir, then swap, so a failure never leaves a half-written snapshot.
+async function write({ details, groups, meta }) {
+  const TMP = OUT + ".tmp";
+  await rm(TMP, { recursive: true, force: true });
+  await mkdir(path.join(TMP, "e"), { recursive: true });
+
+  const index = [];
+  for (const d of details) {
+    await writeFile(path.join(TMP, "e", `${d.code}.json`), JSON.stringify(d));
     index.push({
-      code,
-      name: detail.name,
-      sector: detail.sector,
-      codificado: detail.codificado,
-      devengado: detail.devengado,
-      pagado: detail.pagado,
-      execution: detail.execution,
+      code: d.code,
+      name: d.name,
+      sector: d.sector,
+      codificado: d.codificado,
+      devengado: d.devengado,
+      pagado: d.pagado,
+      execution: d.execution,
     });
   }
   index.sort((a, b) => b.codificado - a.codificado);
 
-  const totals = fin(rows.reduce(add, zero()));
-  const meta = {
+  const { year, month, months, ...rest } = meta;
+  const full = {
     year,
-    month: latest.month,
-    months: ofYear.map((e) => e.month),
+    month,
+    months,
     generated: new Date().toISOString(),
     entities: index.length,
-    ...totals,
-    execution: rate(totals),
-    national,
-    source: "Ministerio de Economía y Finanzas, Ejecución de Gasto del PGE (eSIGEF)",
-    sourceUrl: `https://www.datosabiertos.gob.ec/dataset/${latest.pkg.name}`,
-    dataset: latest.pkg.name,
-    datasetModified: latest.pkg.metadata_modified,
-    license: latest.pkg.license_title || "Creative Commons Attribution",
-    licenseUrl:
-      latest.pkg.license_url || "http://www.opendefinition.org/licenses/cc-by",
+    ...rest,
   };
-
   await writeFile(path.join(TMP, "entities.json"), JSON.stringify(index));
-  await writeFile(
-    path.join(TMP, "groups.json"),
-    JSON.stringify(groupBy(rows, "GRUPO_GASTO", "NOMBRE_GRUPO")),
-  );
-  await writeFile(path.join(TMP, "meta.json"), JSON.stringify(meta, null, 2));
+  await writeFile(path.join(TMP, "groups.json"), JSON.stringify(groups));
+  await writeFile(path.join(TMP, "meta.json"), JSON.stringify(full, null, 2));
   await rm(OUT, { recursive: true, force: true });
   await rename(TMP, OUT);
 
   console.log(
-    `Done: ${index.length} entities, adjusted USD ${Math.round(totals.codificado).toLocaleString("en-US")}, accrued ${Math.round((meta.execution ?? 0) * 100)}%`,
+    `Done: ${index.length} entities, ${year}-${String(month).padStart(2, "0")}, adjusted USD ${Math.round(full.codificado).toLocaleString("en-US")}, accrued ${Math.round((full.execution ?? 0) * 100)}%`,
   );
+}
+
+async function main() {
+  await mkdir(CACHE, { recursive: true });
+  const source = args.source;
+  if (source && !["ckan", "cognos"].includes(source))
+    throw new Error(`--source must be ckan or cognos`);
+
+  // Target year and cut-off from Cognos, unless forced to ckan.
+  let year = args.year ? Number(args.year) : today().year;
+  let cognos = null;
+  if (source !== "ckan") {
+    try {
+      cognos = await cognosNational(year);
+      if (!cognos.cutoff && !args.year) {
+        // Nothing closed yet this year (January): use last year.
+        year -= 1;
+        cognos = await cognosNational(year);
+      }
+      if (!cognos.cutoff) throw new Error(`no closed month with data for ${year}`);
+    } catch (e) {
+      if (source === "cognos") throw e;
+      console.warn(`cognos unavailable (${e.message}); trying ckan`);
+      cognos = null;
+    }
+  }
+
+  // ckan when it covers the target (richer detail), or when Cognos is unavailable.
+  let all = [];
+  if (source !== "cognos") {
+    try {
+      all = await catalog();
+    } catch (e) {
+      if (!cognos) throw e;
+      console.warn(`ckan unavailable (${e.message}); using cognos`);
+    }
+  }
+  if (!cognos) {
+    if (!all.length) throw new Error("No MEF spending datasets found on the portal");
+    year = Number(args.year ?? Math.max(...all.map((e) => e.year)));
+  }
+  const limit = cognos ? cognos.cutoff : Number(args.month ?? 12);
+  const ofYear = all
+    .filter((e) => e.year === year && e.month <= limit)
+    .sort((a, b) => a.month - b.month);
+  const ckanCovers = ofYear.length && (!cognos || ofYear.at(-1).month === cognos.cutoff);
+
+  if (ckanCovers) await write(await fromCkan(ofYear, year));
+  else if (cognos) await write(await fromCognos(year, cognos));
+  else throw new Error(`No MEF spending datasets for ${year}`);
 }
 
 main().catch((e) => {

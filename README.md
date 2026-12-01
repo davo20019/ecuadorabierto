@@ -5,7 +5,7 @@ Open data about Ecuador, organized in modules, with a Spanish-language website, 
 Modules:
 
 - **Compras públicas** explores Ecuador's public procurement: what public entities buy, who supplies it, and how much is awarded. Entity pages are built from SERCOP's Open Contracting Data Standard (OCDS) bulk files; contract search queries SERCOP's OCDS API live.
-- **Presupuesto** shows execution of the Presupuesto General del Estado per central-government unit: initial, adjusted, committed, accrued and paid. It is built from the Ministerio de Economía y Finanzas monthly files, found through the datosabiertos.gob.ec CKAN API.
+- **Presupuesto** shows execution of the Presupuesto General del Estado per central-government unit: initial, adjusted, committed, accrued and paid. It comes from the finance ministry's eSIGEF system (now Ministerio de Desarrollo Económico y Productivo): its monthly open-data files on datosabiertos.gob.ec when they cover the period, otherwise its public budget report server, which is current to the last closed month.
 - **Catálogo de datos** searches Ecuador's national open-data catalog (datosabiertos.gob.ec) live through its CKAN API.
 
 Modules are added only where an upstream API exists to find or query the data. Elections (CNE), INEC census tables, National Assembly and Contraloría were evaluated and are not built: their sources have no API, sit behind bot protection, or publish no machine-readable files.
@@ -64,11 +64,17 @@ npm run data -- --year 2026 --months 1-3
 A successful build replaces the previous `public/data/compras/` snapshot. The app serves one snapshot at a time, not multiple selectable years.
 
 ```bash
-npm run data:presupuesto                      # latest year and month MEF has published
+npm run data:presupuesto                      # latest closed month
 npm run data:presupuesto -- --year 2025 --month 3
+npm run data:presupuesto -- --source cognos   # or ckan: force one source
 ```
 
-The presupuesto script asks the CKAN API for every `mef-ejecucion-de-gasto-del-presupuesto-general-del-estado-pge-<year>-<month>` dataset, downloads each month of the chosen year (cached in `.cache/presupuesto/` for 12 hours), and checks the columns and period of every file. If a check fails it exits with an error and the previous `public/data/presupuesto/` snapshot is left untouched. MEF publishes with a lag; check `meta.json` for the cut-off month.
+The presupuesto script has two sources, both fed by eSIGEF:
+
+- **cognos**: the IBM Cognos server behind the ministry's [Ejecución Presupuestaria](https://www.economicoproductivo.gob.ec/ejecucion-presupuestaria/) page (`scripts/cognos.mjs`). No login; reports run asynchronously and are fetched as CSV. The script runs the "Consolidada por Grupo" report nationally and once per UDAF (about 160 runs, three at a time, a few minutes in all), which gives totals by spending group for every month. It has no committed amount, units, items or budget types. The cut-off is the last month with data, never the month in progress, and the UDAF totals must add up to the national report.
+- **ckan**: the `mef-ejecucion-de-gasto-del-presupuesto-general-del-estado-pge-<year>-<month>` files on datosabiertos.gob.ec, found through the CKAN API, downloaded per month (cached in `.cache/presupuesto/` for 12 hours) and checked for columns and period. Full detail, but the ministry stopped uploading them after May 2025.
+
+By default the cut-off comes from Cognos, and the ckan files are used if they cover it. If Cognos is down, the latest ckan files are used. If a check fails the script exits with an error and the previous `public/data/presupuesto/` snapshot is left untouched. `meta.json` records the cut-off month, the source and `detail` (`full` or `groups`). Cognos shows eSIGEF as it is today, so its figures for a past month can differ slightly from the file published at the time (about 0.5% for May 2025).
 
 ## Validate
 
@@ -118,7 +124,7 @@ Transport: **Streamable HTTP**. Public access, read-only, no token required. Add
 | `compras_get_process`      | Live: one process by `ocid` (tender, awards, contracts); supplier IDs removed         |
 | `presupuesto_get_dataset_info` | Cut-off month, national totals, year-to-date curve, source dataset, license        |
 | `presupuesto_search_entities`  | Search budget units (UDAF) by `query` and `sector`; `limit`, `offset`             |
-| `presupuesto_get_entity`   | One unit by `code`: groups, budget types, units, items, monthly curve                 |
+| `presupuesto_get_entity`   | One unit by `code`: groups, monthly curve; budget types, units, items if `detail` is `full` |
 | `presupuesto_list_groups`  | National totals by spending group                                                     |
 | `datos_search_datasets`    | Live: search datosabiertos.gob.ec by `query` and `publisher`; `limit`, `offset`       |
 | `datos_get_dataset`        | Live: one catalog entry by `id` with license and download links                       |
@@ -159,7 +165,8 @@ The pre-module paths (`/api/meta`, `/api/buyers`, `/api/provinces`) remain as al
 - `src/mcp.ts` — MCP tools, resources, and transport
 - `src/live.ts` — SERCOP OCDS and datosabiertos.gob.ec CKAN API clients
 - `scripts/build-data.mjs` — SERCOP download and aggregation pipeline for the compras module
-- `scripts/build-presupuesto.mjs` — MEF budget pipeline (CKAN discovery, download, validation, aggregation)
+- `scripts/build-presupuesto.mjs` — budget pipeline (source choice, download, validation, aggregation)
+- `scripts/cognos.mjs` — client for the ministry's public Cognos report server
 - `scripts/test-mcp.mjs` — MCP integration checks
 - `scripts/brand/` — Open Graph card source and `render.sh`, which regenerates the favicon PNG/ICO files and `public/og*.png` (needs Chrome and ImageMagick)
 - `wrangler.jsonc` — Worker and static-asset configuration
@@ -182,7 +189,7 @@ The pre-module paths (`/api/meta`, `/api/buyers`, `/api/provinces`) remain as al
 
 Project code and original documentation are licensed under the [MIT License](LICENSE).
 
-SERCOP source data is separately attributed under [CC BY 3.0 Ecuador](https://creativecommons.org/licenses/by/3.0/ec/), as recorded in dataset metadata. MEF budget data is published on datosabiertos.gob.ec under Creative Commons Attribution; the exact license and source dataset are recorded in `public/data/presupuesto/meta.json`. The MIT license does not relicense source data or third-party dependencies. Preserve SERCOP attribution and the data license when reusing derived datasets.
+SERCOP source data is separately attributed under [CC BY 3.0 Ecuador](https://creativecommons.org/licenses/by/3.0/ec/), as recorded in dataset metadata. Budget data from datosabiertos.gob.ec is published under Creative Commons Attribution; data from the ministry's report server is public information with no stated license. The source and, where given, the license are recorded in `public/data/presupuesto/meta.json`. The MIT license does not relicense source data or third-party dependencies. Preserve SERCOP attribution and the data license when reusing derived datasets.
 
 Source: [SERCOP — Contrataciones Abiertas Ecuador](https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/datos-abiertos).
 
