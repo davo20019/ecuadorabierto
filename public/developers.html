@@ -97,7 +97,7 @@
         </p>
       </section>
       <section class="card">
-        <h2>Compras públicas: seis herramientas</h2>
+        <h2>Compras públicas: dos herramientas en vivo</h2>
         <div class="table-scroll">
           <table>
             <thead>
@@ -107,34 +107,6 @@
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td><code>compras_get_dataset_info</code></td>
-                <td>
-                  Periodo disponible, fecha de actualización, fuente y licencia.
-                </td>
-              </tr>
-              <tr>
-                <td><code>compras_search_entities</code></td>
-                <td>
-                  Busca por <code>query</code>, <code>province</code> y
-                  <code>kind</code>. Paginación con <code>limit</code> (1–100) y
-                  <code>offset</code>.
-                </td>
-              </tr>
-              <tr>
-                <td><code>compras_get_entity</code></td>
-                <td>
-                  Usa el <code>ruc</code> de una entidad: compras por mes,
-                  principales proveedores, adjudicaciones y señales de revisión.
-                </td>
-              </tr>
-              <tr>
-                <td><code>compras_list_provinces</code></td>
-                <td>
-                  Ranking provincial. <code>local_only</code> es verdadero por
-                  defecto; falso incluye todas las entidades.
-                </td>
-              </tr>
               <tr>
                 <td><code>compras_search_processes</code> <em>en vivo</em></td>
                 <td>
@@ -154,12 +126,11 @@
           </table>
         </div>
         <p class="muted">
-          Tipos: municipio, prefectura, parroquia, empresa, otro. Recurso MCP:
-          <code>ecuador-abierto://compras/dataset/info</code>. Cada resultado
-          incluye metadatos y límites de interpretación. Las herramientas de
-          cada módulo llevan su prefijo (<code>compras_</code>, …). Las
-          herramientas <em>en vivo</em> consultan al SERCOP en el momento y
-          fallan con un error claro si su servidor no responde.
+          Cada resultado incluye metadatos y límites de interpretación. Las
+          herramientas de cada módulo llevan su prefijo (<code>compras_</code>,
+          …). Ecuador Abierto no guarda datos: todo se consulta en vivo en la
+          fuente y, si su servidor no responde, la herramienta falla con un
+          error claro.
         </p>
       </section>
       <section class="card">
@@ -287,8 +258,8 @@
           sus tres principales proveedores, citando la fuente.”
         </p>
         <p>
-          “Compara el monto adjudicado por los gobiernos locales de Azuay y
-          Manabí. Explica qué incluyen esas cifras.”
+          “Busca los contratos del Municipio de Cuenca de este año y dime
+          quiénes son sus proveedores según el SRI.”
         </p>
         <p>
           “¿Qué porcentaje de su presupuesto había gastado el Ministerio de
@@ -302,22 +273,6 @@
       <section class="card">
         <h2>También hay una API JSON</h2>
         <ul>
-          <li>
-            <a href="/api/compras/meta"><code>GET /api/compras/meta</code></a>
-          </li>
-          <li>
-            <a href="/api/compras/buyers?q=cuenca&amp;kind=municipio"
-              ><code
-                >GET /api/compras/buyers?q=cuenca&amp;kind=municipio</code
-              ></a
-            >
-          </li>
-          <li><code>GET /api/compras/buyers/:ruc</code></li>
-          <li>
-            <a href="/api/compras/provinces"
-              ><code>GET /api/compras/provinces</code></a
-            >
-          </li>
           <li>
             <a href="/api/compras/processes?q=hospital"
               ><code>GET /api/compras/processes?q=hospital&amp;year=…&amp;page=1</code></a

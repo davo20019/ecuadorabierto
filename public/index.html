@@ -111,7 +111,6 @@
             Qué compra tu municipio, tu prefectura o cualquier institución
             pública, a quién le compra y por cuánto. Fuente: SERCOP.
           </p>
-          <p class="module-stat" id="compras-stat"></p>
           <span class="module-go">Ver las compras ↗</span>
         </a>
         <a class="card module" href="/presupuesto/">
@@ -196,15 +195,7 @@
     </nav>
 
     <script>
-      fetch("/data/compras/meta.json")
-        .then((r) => r.json())
-        .then((meta) => {
-          const millions = Math.round(meta.total / 1e6).toLocaleString("es-EC");
-          document.getElementById("compras-stat").textContent =
-            `$${millions} millones contratados en ${meta.year} por ${meta.entities.toLocaleString("es-EC")} instituciones`;
-        })
-        .catch(() => {});
-      fetch("/data/presupuesto/meta.json")
+      fetch("/api/presupuesto/meta")
         .then((r) => r.json())
         .then((meta) => {
           const months = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];

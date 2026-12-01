@@ -1,18 +1,15 @@
 # Ecuador Abierto
-Open data about Ecuador, organized in modules. Independent project, not an official source.
+Public data about Ecuador, organized in modules and fetched live from official sources; nothing is stored. Independent project, not an official source.
 
 - MCP endpoint: https://ecuadorabierto.com/mcp
 - Transport: stateless Streamable HTTP, no authentication, read-only.
 - Documentation: https://ecuadorabierto.com/developers
 
-## Module: compras (public procurement from SERCOP)
-- Website: https://ecuadorabierto.com/compras/
-- Metadata: https://ecuadorabierto.com/api/compras/meta
-- Snapshot tools: compras_get_dataset_info, compras_search_entities (query, kind, province, limit, offset), compras_get_entity (ruc), compras_list_provinces (local_only).
-- Live tools (SERCOP OCDS API): compras_search_processes (year, query, buyer, supplier, page), compras_get_process (ocid).
-- Resource: ecuador-abierto://compras/dataset/info
+## Module: compras (public procurement, live from SERCOP)
+- Website: https://ecuadorabierto.com/compras/ (search; process at /compras/#/p/{ocid})
+- Tools (SERCOP OCDS API, live): compras_search_processes (year, query, buyer, supplier, page), compras_get_process (ocid).
 
-Entity tools read a static snapshot of awards, not actual payments or total budgets; check metadata for coverage. Process tools query SERCOP live and fail when it is unavailable. Province is inferred from buyer RUC. Signals are not evidence of wrongdoing. Supplier identifiers are omitted from entity tools; compras_get_process includes each supplier's RUC, which can be passed to sri_get_taxpayer. Cite SERCOP and CC BY 3.0 EC.
+Everything is fetched live; Ecuador Abierto keeps no copy, so calls fail when SERCOP is down or rate-limits. Search returns 10 processes per page for one year; there are no yearly totals. Amounts are process and award values, not payments. compras_get_process includes each supplier's RUC, which can be passed to sri_get_taxpayer. Cite SERCOP and CC BY 3.0 EC.
 
 ## Module: presupuesto (central-government budget execution from MEF)
 - Website: https://ecuadorabierto.com/presupuesto/

@@ -8,9 +8,9 @@
 //
 // Upstream servers are slow, return 503s, and SERCOP allows 60 requests per window per
 // IP (shared with every other Worker on the same Cloudflare egress IP). So every call
-// has a timeout, answers are kept in the edge cache, and when the source refuses or is
-// down a previously seen answer is served marked stale. Only a request never seen
-// before fails, as UpstreamError with a message naming the source.
+// has a timeout and answers sit in the edge cache for a few minutes. Nothing older is
+// kept: when the source refuses or is down, the call fails as UpstreamError with a
+// message naming the source.
 
 const SERCOP = "https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/api";
 const CKAN = "https://www.datosabiertos.gob.ec/api/3/action";
@@ -26,18 +26,13 @@ export class UpstreamError extends Error {
   }
 }
 
-// How long a cached answer counts as fresh, in seconds. Copies are kept for a week
-// so they can stand in when the source is unavailable.
-const FRESH = {
-  search: 3600,
-  record: 6 * 3600,
-  catalog: 6 * 3600,
-  taxpayer: 24 * 3600,
-};
-const KEEP = 7 * 24 * 3600;
+// Ecuador Abierto keeps no data: answers are cached for a few minutes only, so a burst
+// of visits does not hit the source many times. When the source is down, the request
+// fails; there is no older copy to fall back on.
+const FRESH = 600;
 
-// Freshness of a live answer, included in API and MCP results.
-export type Retrieved = { fetchedAt: string; stale: boolean };
+// When the answer was fetched from the source, included in API and MCP results.
+export type Retrieved = { fetchedAt: string };
 
 async function upstream(url: string, source: string): Promise<unknown> {
   const get = () =>
@@ -74,7 +69,7 @@ async function upstream(url: string, source: string): Promise<unknown> {
 async function getJson(
   url: string,
   source: string,
-  fresh: number,
+  fresh = FRESH,
 ): Promise<{ body: unknown } & Retrieved> {
   // Cache API is per data center and a no-op on workers.dev; it is best effort.
   const cache = caches.default;
@@ -84,30 +79,22 @@ async function getJson(
   const hit = await cache.match(key).catch(() => undefined);
   const cachedAt = hit?.headers.get("x-fetched-at");
   const age = cachedAt ? (Date.now() - Date.parse(cachedAt)) / 1000 : Infinity;
-  if (hit && age < fresh)
-    return { body: await hit.json(), fetchedAt: cachedAt!, stale: false };
-  try {
-    const body = await upstream(url, source);
-    const fetchedAt = new Date().toISOString();
-    await cache
-      .put(
-        key,
-        new Response(JSON.stringify(body), {
-          headers: {
-            "content-type": "application/json",
-            "cache-control": `public, max-age=${KEEP}`,
-            "x-fetched-at": fetchedAt,
-          },
-        }),
-      )
-      .catch(() => {});
-    return { body, fetchedAt, stale: false };
-  } catch (e) {
-    // Rate limited or down: an older answer beats an error. A 404 is an answer.
-    if (hit && cachedAt && !(e instanceof UpstreamError && e.status === 404))
-      return { body: await hit.json(), fetchedAt: cachedAt, stale: true };
-    throw e;
-  }
+  if (hit && age < fresh) return { body: await hit.json(), fetchedAt: cachedAt! };
+  const body = await upstream(url, source);
+  const fetchedAt = new Date().toISOString();
+  await cache
+    .put(
+      key,
+      new Response(JSON.stringify(body), {
+        headers: {
+          "content-type": "application/json",
+          "cache-control": `public, max-age=${fresh}`,
+          "x-fetched-at": fetchedAt,
+        },
+      }),
+    )
+    .catch(() => {});
+  return { body, fetchedAt };
 }
 
 const num = (v: unknown) => {
@@ -156,7 +143,7 @@ export async function searchProcesses(p: {
   if (p.query) qs.set("search", p.query);
   if (p.buyer) qs.set("buyer", p.buyer);
   if (p.supplier) qs.set("supplier", p.supplier);
-  const got = await getJson(`${SERCOP}/search_ocds?${qs}`, "SERCOP", FRESH.search);
+  const got = await getJson(`${SERCOP}/search_ocds?${qs}`, "SERCOP", FRESH);
   const d = got.body as {
     total: number;
     page: number;
@@ -185,7 +172,6 @@ export async function searchProcesses(p: {
       url: processUrl(r.ocid),
     })),
     fetchedAt: got.fetchedAt,
-    stale: got.stale,
   };
 }
 
@@ -226,7 +212,7 @@ export async function getProcess(ocid: string) {
   const got = await getJson(
     `${SERCOP}/record?ocid=${encodeURIComponent(ocid)}`,
     "SERCOP",
-    FRESH.record,
+    FRESH,
   );
   const d = got.body as { releases?: Release[] };
   const r = d?.releases?.at(-1);
@@ -238,7 +224,7 @@ export async function getProcess(ocid: string) {
     stages: r.tag ?? [],
     buyer: {
       name: r.buyer?.name ?? null,
-      // Buyer RUCs are public entities, not people; they link to compras_get_entity.
+      // Buyer RUCs are public entities, not people.
       ruc: buyerRuc,
     },
     tender: r.tender
@@ -275,7 +261,6 @@ export async function getProcess(ocid: string) {
     })),
     url: processUrl(r.ocid),
     fetchedAt: got.fetchedAt,
-    stale: got.stale,
   };
 }
 
@@ -316,12 +301,12 @@ async function ckan<T>(
   const got = await getJson(
     `${CKAN}/${action}?${qs}`,
     "datosabiertos.gob.ec",
-    FRESH.catalog,
+    FRESH,
   );
   const d = got.body as { success?: boolean; result?: T };
   if (!d?.success || d.result === undefined)
     throw new UpstreamError("Not found", 404);
-  return { result: d.result, fetchedAt: got.fetchedAt, stale: got.stale };
+  return { result: d.result, fetchedAt: got.fetchedAt };
 }
 
 const datasetUrl = (name: string) =>
@@ -359,7 +344,7 @@ export async function searchDatasets(p: {
   // Solr filter values are quoted, so a publisher id cannot inject query syntax.
   if (p.publisher)
     qs.set("fq", `organization:"${p.publisher.replace(/["\\]/g, "")}"`);
-  const { result: r, fetchedAt, stale } = await ckan<{
+  const { result: r, fetchedAt } = await ckan<{
     count: number;
     results: CkanPackage[];
   }>("package_search", qs);
@@ -370,7 +355,6 @@ export async function searchDatasets(p: {
     nextOffset: p.offset + p.limit < r.count ? p.offset + p.limit : null,
     results: r.results.map(summary),
     fetchedAt,
-    stale,
   };
 }
 
@@ -378,7 +362,6 @@ export async function getDataset(id: string) {
   const {
     result: p,
     fetchedAt,
-    stale,
   } = await ckan<CkanPackage>("package_show", new URLSearchParams({ id }));
   return {
     ...summary(p),
@@ -394,7 +377,6 @@ export async function getDataset(id: string) {
       modified: (r.last_modified ?? r.created ?? "").slice(0, 10) || null,
     })),
     fetchedAt,
-    stale,
   };
 }
 
@@ -462,7 +444,7 @@ export async function getTaxpayer(ruc: string) {
   const got = await getJson(
     `${SRI}/ConsultaRuc/obtenerPorNumerosRuc?&ruc=${ruc}`,
     "SRI",
-    FRESH.taxpayer,
+    FRESH,
   );
   const t = (got.body as { contribuyentes?: SriTaxpayer[] })
     ?.contribuyentes?.[0];
@@ -473,7 +455,7 @@ export async function getTaxpayer(ruc: string) {
     const b = await getJson(
       `${SRI}/Establecimiento/consultarPorNumeroRuc?numeroRuc=${ruc}`,
       "SRI",
-      FRESH.taxpayer,
+      FRESH,
     );
     if (Array.isArray(b.body)) branches = b.body as SriBranch[];
   } catch {}
@@ -528,6 +510,5 @@ export async function getTaxpayer(ruc: string) {
     },
     url: SRI_SOURCE.sourceUrl,
     fetchedAt: got.fetchedAt,
-    stale: got.stale,
   };
 }

@@ -54,7 +54,7 @@
         "@context": "https://schema.org",
         "@type": "Dataset",
         "name": "Compras públicas del Ecuador por entidad",
-        "description": "Montos adjudicados, principales proveedores y adjudicaciones más grandes de cada entidad pública del Ecuador, agregados a partir de los datos abiertos OCDS del SERCOP.",
+        "description": "Búsqueda en vivo de los contratos públicos del Ecuador en la API OCDS del SERCOP: qué se compró, quién compró, a quién y por cuánto.",
         "url": "https://ecuadorabierto.com/compras/",
         "inLanguage": "es-EC",
         "spatialCoverage": { "@type": "Place", "name": "Ecuador" },
@@ -81,7 +81,7 @@
           {
             "@type": "DataDownload",
             "encodingFormat": "application/json",
-            "contentUrl": "https://ecuadorabierto.com/api/compras/buyers"
+            "contentUrl": "https://ecuadorabierto.com/api/compras/processes"
           }
         ]
       }
@@ -107,106 +107,74 @@
     <header>
       <div class="wrap">
         <div class="eyebrow">
-          <span class="live-dot"></span> DATOS OFICIALES DEL SERCOP
+          <span class="live-dot"></span> EN VIVO DESDE EL SERCOP
         </div>
         <h1>El dinero público.<br /><em>A la vista de todos.</em></h1>
         <p class="intro">
-          Mira qué compra tu municipio, a quién le compra y por cuánto. Con
-          datos oficiales del Estado.
+          Mira qué compra tu municipio, a quién le compra y por cuánto.
+          Consultamos al portal oficial del SERCOP en el momento; no guardamos
+          copias.
         </p>
-        <a class="hero-link" href="#explorer"
-          >Empieza por tu ciudad <span>↓</span></a
-        >
-        <div class="kpis" id="kpis"></div>
+        <a class="hero-link" href="#explorer">Empieza a buscar <span>↓</span></a>
       </div>
     </header>
 
     <main class="wrap">
-      <section id="home" class="dashboard">
+      <section id="home">
         <div class="card explorer" id="explorer">
           <div class="eyebrow">BUSCA</div>
-          <h2>Sigue el dinero de tu ciudad</h2>
+          <h2>Sigue el dinero</h2>
           <p class="muted">
-            Escribe el nombre de tu cantón, de tu prefectura o de cualquier
-            institución pública.
+            Escribe qué se compró, el nombre de una institución (tu municipio,
+            tu prefectura, un ministerio) o de quien le vendió.
           </p>
-          <div class="search">
+          <form class="search" id="form">
             <input
               id="q"
               type="search"
-              placeholder="Ej.: Cuenca, Portoviejo, Ministerio de Salud"
+              placeholder="Ej.: Municipio de Cuenca, medicinas, asfalto"
               autocomplete="off"
-              aria-label="Buscar institución"
+              aria-label="Buscar contratos"
             />
+          </form>
+          <div class="chips" id="fields" role="group" aria-label="Buscar en">
+            <button class="chip" type="button" data-f="buyer" aria-pressed="true">Quién compró</button>
+            <button class="chip" type="button" data-f="q" aria-pressed="false">Qué se compró</button>
+            <button class="chip" type="button" data-f="supplier" aria-pressed="false">Quién vendió</button>
           </div>
-          <div class="chips" id="kinds"></div>
           <div class="result-toolbar">
-            <span id="result-count" role="status"></span
-            ><label class="sort"
-              >Ordenar
-              <select id="sort">
-                <option value="amount">Más dinero primero</option>
-                <option value="name">Por nombre (A–Z)</option>
-              </select></label
+            <span id="count" role="status"></span
+            ><label
+              >Año
+              <select id="year"></select></label
             >
           </div>
           <ul class="results" id="results"></ul>
           <button class="more" id="more" hidden>Ver más ↓</button>
         </div>
-        <aside class="card province-card">
-          <div class="eyebrow">POR PROVINCIA</div>
-          <h2>Provincia por provincia</h2>
-          <p class="muted">
-            Cuánto contrataron los municipios, prefecturas y juntas parroquiales
-            de cada provincia. Toca una para ver sus instituciones.
-          </p>
-          <div class="bars" id="provinces"></div>
-          <div class="province-note">
-            Algunas instituciones aparecen en la provincia donde se registraron,
-            que no siempre es donde trabajan.
-          </div>
-        </aside>
       </section>
 
-      <section id="processes" class="card">
-        <div class="eyebrow"><span class="live-dot"></span> EN VIVO DESDE EL SERCOP</div>
-        <h2>Busca un contrato</h2>
-        <p class="muted">
-          Escribe qué se compró, quién compró o quién vendió. Buscamos
-          directamente en el portal del SERCOP, así que verás los contratos
-          más recientes.
-        </p>
-        <form class="search" id="pform">
-          <input
-            id="pq"
-            type="search"
-            placeholder="Ej.: medicinas, alquiler de maquinaria, asfalto"
-            autocomplete="off"
-            aria-label="Buscar contratos"
-          />
-        </form>
-        <div class="result-toolbar">
-          <span id="pcount" role="status"></span
-          ><label
-            >Buscar en
-            <select id="pfield">
-              <option value="query">Todo</option>
-              <option value="buyer">Quién compró</option>
-              <option value="supplier">Quién vendió</option>
-            </select></label
-          ><label
-            >Año
-            <select id="pyear"></select></label
-          >
-        </div>
-        <ul class="results" id="presults"></ul>
-        <button class="more" id="pmore" hidden>Ver más ↓</button>
-      </section>
-
-      <section id="entity" class="hidden"></section>
+      <section id="process" class="hidden"></section>
     </main>
 
-    <footer class="wrap" id="foot"></footer>
+    <footer class="wrap">
+      <p>
+        <b>De dónde salen estos datos:</b> se consultan en vivo en la API de
+        <a href="https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA" rel="noopener"
+          >Contrataciones Abiertas del SERCOP</a
+        >
+        (licencia
+        <a href="https://creativecommons.org/licenses/by/3.0/ec/" rel="noopener">CC BY 3.0 EC</a>).
+        Ecuador Abierto no guarda copias: si el SERCOP no responde, aquí no se
+        ve nada hasta que vuelva.
+      </p>
+      <p>
+        Los montos son los de cada proceso de contratación, no pagos
+        realizados. El SERCOP entrega los resultados de 10 en 10, por eso no
+        mostramos sumas de todo un año.
+      </p>
+      <p>Ecuador Abierto es un proyecto independiente; no es una página del gobierno.</p>
+    </footer>
 
     <nav class="tabbar" aria-label="Secciones">
       <a href="/"
@@ -227,30 +195,9 @@
     </nav>
 
     <script>
-      const KINDS = {
-        municipio: "Municipios",
-        prefectura: "Prefecturas",
-        parroquia: "Juntas parroquiales",
-        empresa: "Empresas públicas",
-        otro: "Ministerios y otras",
-      };
-      const LOCAL = ["municipio", "prefectura", "parroquia", "empresa"];
-      const MONTHS = [
-        "Ene",
-        "Feb",
-        "Mar",
-        "Abr",
-        "May",
-        "Jun",
-        "Jul",
-        "Ago",
-        "Sep",
-        "Oct",
-        "Nov",
-        "Dic",
-      ];
-      // Compact amounts read as words ("$17,9 millones", "$450 mil"), not "$18 M".
+      // Compact amounts read as words ("$17,9 millones", "$450 mil").
       const usd = (n, compact) => {
+        if (n == null) return "";
         if (compact && n >= 1e6) {
           const m = Number((n / 1e6).toFixed(n < 1e8 ? 1 : 0));
           return `$${m.toLocaleString("es-EC")} ${m === 1 ? "millón" : "millones"}`;
@@ -263,30 +210,8 @@
           maximumFractionDigits: 0,
         }).format(n);
       };
-      const MONTH_NAMES = [
-        "enero",
-        "febrero",
-        "marzo",
-        "abril",
-        "mayo",
-        "junio",
-        "julio",
-        "agosto",
-        "septiembre",
-        "octubre",
-        "noviembre",
-        "diciembre",
-      ];
-      // "de enero a octubre de 2026", or "en marzo de 2026" for a single month.
-      const period = () => {
-        const [a, b] = [meta.months[0], meta.months.at(-1)];
-        return a === b
-          ? `en ${MONTH_NAMES[a - 1]} de ${meta.year}`
-          : `de ${MONTH_NAMES[a - 1]} a ${MONTH_NAMES[b - 1]} de ${meta.year}`;
-      };
-      const fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
       const esc = (s) =>
-        String(s).replace(
+        String(s ?? "").replace(
           /[&<>"']/g,
           (c) =>
             ({
@@ -299,299 +224,192 @@
         );
       // Names arrive in capitals; title-case them for reading, keep short words lower.
       const nice = (s) =>
-        s
+        String(s ?? "")
           .toLowerCase()
           .replace(/(^|\s|\()(\p{L})/gu, (m, a, b) => a + b.toUpperCase())
-          .replace(/\b(De|Del|La|Las|Los|Y|E|En|Para|Por)\b/g, (w) =>
-            w.toLowerCase(),
-          )
-          .replace(/\b(Ep|Gad|Cia|Ltda|S\.a|Iess)\b\.?/gi, (w) =>
-            w.toUpperCase(),
-          );
+          .replace(/\b(De|Del|La|Las|Los|Y|E|En|Para|Por)\b/g, (w) => w.toLowerCase())
+          .replace(/\b(Ep|Gad|Cia|Ltda|S\.a|Iess)\b\.?/gi, (w) => w.toUpperCase());
+      const day = (d) =>
+        d
+          ? new Date(d.slice(0, 10) + "T12:00:00").toLocaleDateString("es-EC", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            })
+          : "";
+      const down = `El portal del SERCOP no responde ahora. Ecuador Abierto no guarda copias, así que hay que esperar a que vuelva; inténtalo en unos minutos.`;
+      const FIELDS = { buyer: "Quién compró", q: "Qué se compró", supplier: "Quién vendió" };
 
-      let visibleCount = 15;
-      let meta,
-        buyers = [],
-        provinces = [],
-        kind = "municipio",
-        province = null;
+      // ---------- search ----------
+      let field = "buyer",
+        page = 1,
+        seq = 0;
+      const thisYear = new Date().getFullYear();
+      document.getElementById("year").innerHTML = Array.from(
+        { length: thisYear - 2015 + 1 },
+        (_, i) => `<option>${thisYear - i}</option>`,
+      ).join("");
 
-      async function load() {
-        [meta, buyers, provinces] = await Promise.all(
-          ["meta", "buyers", "provinces"].map((f) =>
-            fetch(`/data/compras/${f}.json`).then((r) => r.json()),
-          ),
-        );
-        document.getElementById("kpis").innerHTML = `
-    <div class="kpi"><b>${usd(meta.total, true)}</b><span>contratados ${period()}</span></div>
-    <div class="kpi"><b>${meta.awards.toLocaleString("es-EC")}</b><span>contratos</span></div>
-    <div class="kpi"><b>${meta.entities.toLocaleString("es-EC")}</b><span>instituciones públicas que compraron</span></div>`;
-        document.getElementById("foot").innerHTML = `
-    <p><b>De dónde salen estos datos:</b> del portal oficial de compras públicas, <a href="${meta.sourceUrl}" rel="noopener">${meta.source}</a> (licencia <a href="${meta.licenseUrl}" rel="noopener">${meta.license}</a>). Última actualización: ${new Date(meta.generated).toLocaleDateString("es-EC", { day: "numeric", month: "long", year: "numeric" })}.</p>
-    <p><b>Qué incluye:</b> solo las compras del Estado, es decir, bienes, obras y servicios que contrata. No incluye sueldos, pensiones ni deuda. Los montos son lo que se contrató, que no siempre es lo que ya se pagó. Los ministerios y otras instituciones nacionales aparecen en Pichincha porque están registrados en Quito.</p>
-    <p><b>Sobre las alertas ⚑:</b> marcan algo que conviene mirar con atención. No significan que haya corrupción. Para confirmar, abre el contrato original en el SERCOP.</p>
-    <p>Ecuador Abierto es un proyecto independiente; no es una página del gobierno.</p>`;
-        renderKinds();
-        renderProvinces();
-        renderResults();
-        route();
+      function setField(f) {
+        field = FIELDS[f] ? f : "buyer";
+        document
+          .querySelectorAll("#fields .chip")
+          .forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.f === field)));
       }
 
-      function renderKinds() {
-        const el = document.getElementById("kinds");
-        el.innerHTML =
-          Object.entries({
-            ...KINDS,
-            ...(kind === "local" ? { local: "Gobiernos locales" } : {}),
-            all: "Todas",
-          })
-            .map(
-              ([k, v]) =>
-                `<button class="chip" data-k="${k}" aria-pressed="${k === kind}">${v}</button>`,
-            )
-            .join("") +
-          (province
-            ? `<button class="chip" data-clear aria-pressed="true">${esc(province)} ✕</button>`
-            : "");
-        el.onclick = (e) => {
-          const b = e.target.closest("button");
-          if (!b) return;
-          if (b.dataset.clear !== undefined) province = null;
-          else kind = b.dataset.k;
-          visibleCount = 15;
-          renderKinds();
-          renderResults();
-        };
-      }
-
-      function renderResults() {
-        const terms = fold(document.getElementById("q").value)
-          .split(/\s+/)
-          .filter(Boolean);
-        const list = buyers.filter(
-          (b) =>
-            (kind === "all" ||
-              (kind === "local" ? LOCAL.includes(b.kind) : b.kind === kind)) &&
-            (!province || b.province === province) &&
-            terms.every((t) => fold(b.name).includes(t)),
-        );
-        list.sort(
-          document.getElementById("sort").value === "name"
-            ? (a, b) => a.name.localeCompare(b.name, "es")
-            : (a, b) => b.total - a.total,
-        );
-        const shown = list.slice(0, visibleCount);
-        document.getElementById("result-count").textContent =
-          `${list.length.toLocaleString("es-EC")} ${list.length === 1 ? "institución" : "instituciones"}${province ? " en " + province : ""}`;
-        document.getElementById("more").hidden = list.length <= visibleCount;
-        document.getElementById("results").innerHTML =
-          shown
-            .map(
-              (b) => `
-    <li><a href="#/e/${b.ruc}"><span class="entity-icon" aria-hidden="true">▥</span>
-      <span class="entity-name"><span class="nm">${esc(nice(b.name))}</span><br><span class="sub">${esc(b.province)} · ${b.processes} ${b.processes === 1 ? "contrato" : "contratos"}${b.signals ? " · ⚑ mirar con atención" : ""}</span></span>
-      <span class="amt">${usd(b.total, true)} <span class="arrow" aria-hidden="true">↗</span></span></a></li>`,
-            )
-            .join("") +
-          (!list.length
-            ? `<li class="muted" style="padding:10px 4px">No encontramos instituciones con ese nombre. Prueba con otra palabra, por ejemplo el nombre del cantón.</li>`
-            : "");
-      }
-
-      function renderProvinces() {
-        const rows = provinces
-          .map((p) => ({
-            ...p,
-            local: LOCAL.reduce((s, k) => s + (p.byKind[k] || 0), 0),
-          }))
-          .filter((p) => p.local > 0)
-          .sort((a, b) => b.local - a.local);
-        const max = rows[0]?.local || 1;
-        document.getElementById("provinces").innerHTML = rows
-          .map(
-            (p) => `
-    <div class="row"><button class="linkish lbl" data-p="${esc(p.province)}">${esc(p.province)}</button><span class="val">${usd(p.local, true)}</span>
-    <div class="track"><div class="fill" style="width:${((p.local / max) * 100).toFixed(1)}%"></div></div></div>`,
-          )
-          .join("");
-        document.getElementById("provinces").onclick = (e) => {
-          const b = e.target.closest("[data-p]");
-          if (!b) return;
-          province = b.dataset.p;
-          kind = "local";
-          document.getElementById("q").value = "";
-          visibleCount = 15;
-          renderKinds();
-          renderResults();
-          document
-            .getElementById("q")
-            .scrollIntoView({ behavior: "smooth", block: "center" });
-        };
-      }
-
-      async function showEntity(ruc) {
-        const el = document.getElementById("entity");
-        el.innerHTML = `<div class="card muted">Cargando…</div>`;
-        const r = await fetch(`/data/compras/b/${ruc}.json`);
-        if (!r.ok) {
-          el.innerHTML = `<div class="card">No encontramos esa institución. <a href="#/">Volver al buscador</a></div>`;
-          return;
-        }
-        const d = await r.json();
-        document.title = `${nice(d.name)} · Compras públicas · Ecuador Abierto`;
-        const maxM = Math.max(...d.monthly, 1);
-        const maxS = d.topSuppliers[0]?.amount || 1;
-        const months = meta.months;
-        el.innerHTML = `
-    <a class="back" href="#/">← Volver al buscador</a>
-    <div class="card">
-      <h2 style="font-size:1.35rem">${esc(nice(d.name))}</h2>
-      <div class="muted">${KINDS[d.kind]} · ${esc(d.province)} · ${period()}</div>
-      <div class="stats">
-        <div class="stat"><b>${usd(d.total)}</b><span>contratados</span></div>
-        <div class="stat"><b>${d.processes}</b><span>contratos</span></div>
-        <div class="stat"><b>${d.suppliers}</b><span>empresas o personas que le vendieron</span></div>
-      </div>
-      ${d.signals.map((s) => `<div class="signal">⚑ ${esc(s.text)} Conviene mirarlo con atención, pero no prueba que haya algo indebido.</div>`).join("")}
-    </div>
-    <div class="card">
-      <h2>Cuánto contrató cada mes</h2>
-      <div class="months">${months.map((m) => `<div title="${MONTHS[m - 1]}: ${usd(d.monthly[m - 1])}" style="height:${((d.monthly[m - 1] / maxM) * 100).toFixed(1)}%"></div>`).join("")}${"<span></span>".repeat(12 - months.length)}</div>
-      <div class="months-lbl">${months.map((m) => `<span>${MONTHS[m - 1]}</span>`).join("")}</div>
-    </div>
-    <div class="card">
-      <h2>¿A quién le compra?</h2>
-      <div class="bars">${d.topSuppliers
-        .map(
-          (s) => `
-        <div class="row"><span class="lbl" title="${esc(s.name)}">${esc(nice(s.name))}</span><span class="val">${usd(s.amount, true)} · ${Math.round((s.amount / d.total) * 100)}%</span>
-        <div class="track"><div class="fill" style="width:${((s.amount / maxS) * 100).toFixed(1)}%"></div></div></div>`,
-        )
-        .join("")}</div>
-    </div>
-    <div class="card">
-      <h2>Sus contratos más grandes</h2>
-      <div class="table-scroll"><table><thead><tr><th>A quién</th><th class="hide-sm">Fecha</th><th class="num">Monto</th><th></th></tr></thead><tbody>
-      ${d.largest
-        .map(
-          (
-            a,
-          ) => `<tr><td>${esc(a.suppliers.map(nice).join(", ") || "Sin dato")}</td><td class="hide-sm date">${esc(a.date)}</td><td class="num">${usd(a.amount)}</td>
-        <td><a href="https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/ocds/${encodeURIComponent(a.ocid)}" target="_blank" rel="noopener">Ver contrato</a></td></tr>`,
-        )
-        .join("")}
-      </tbody></table></div>
-      <p class="muted">"Ver contrato" abre el documento oficial en el portal del SERCOP.</p>
-    </div>`;
-        window.scrollTo(0, 0);
-      }
-
-      // Live contract search: SERCOP's API returns 10 processes per page.
-      let pPage = 1,
-        pSeq = 0;
-      async function searchProcesses(append) {
-        const text = document.getElementById("pq").value.trim();
-        const list = document.getElementById("presults");
+      async function search(append) {
+        const text = document.getElementById("q").value.trim();
+        const list = document.getElementById("results");
+        const count = document.getElementById("count");
         if (!text) {
           list.innerHTML = "";
-          document.getElementById("pcount").textContent = "";
-          document.getElementById("pmore").hidden = true;
+          count.textContent = "";
+          document.getElementById("more").hidden = true;
           return;
         }
-        const mine = ++pSeq;
-        pPage = append ? pPage + 1 : 1;
-        const qs = new URLSearchParams({
-          [document.getElementById("pfield").value === "query"
-            ? "q"
-            : document.getElementById("pfield").value]: text,
-          year: document.getElementById("pyear").value,
-          page: String(pPage),
-        });
-        if (!append) document.getElementById("pcount").textContent = "Buscando…";
+        const mine = ++seq;
+        page = append ? page + 1 : 1;
+        const year = document.getElementById("year").value;
+        const qs = new URLSearchParams({ [field]: text, year, page: String(page) });
+        if (!append) {
+          count.textContent = "Buscando en el SERCOP…";
+          // Keep the search in the address so it can be shared.
+          history.replaceState(null, "", `#/?${new URLSearchParams({ [field]: text, year })}`);
+        }
         try {
           const r = await fetch(`/api/compras/processes?${qs}`);
           if (!r.ok) throw new Error();
           const d = await r.json();
-          if (mine !== pSeq) return;
-          document.getElementById("pcount").textContent =
-            `${d.total.toLocaleString("es-EC")} ${d.total === 1 ? "contrato" : "contratos"}` +
-            (d.stale
-              ? ` · el SERCOP no responde; resultados guardados el ${new Date(d.fetchedAt).toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" })}`
-              : "");
-          document.getElementById("pmore").hidden = !d.nextPage;
+          if (mine !== seq) return;
+          count.textContent = `${d.total.toLocaleString("es-EC")} ${d.total === 1 ? "contrato" : "contratos"} en ${year}`;
+          document.getElementById("more").hidden = !d.nextPage;
           const html = d.results
             .map(
               (p) => `
-    <li><a href="${esc(p.url)}" target="_blank" rel="noopener"><span class="entity-icon" aria-hidden="true">▤</span>
-      <span class="entity-name"><span class="nm">${esc(p.description || p.title || p.ocid)}</span><br><span class="sub">${esc(nice(p.buyer || "Sin dato"))}${p.locality ? " · " + esc(nice(p.locality)) : ""}${p.type ? " · " + esc(p.type) : ""}${p.date ? " · " + esc(p.date.slice(0, 10)) : ""}</span></span>
-      <span class="amt">${p.amount != null ? usd(p.amount, true) : ""} <span class="arrow" aria-hidden="true">↗</span></span></a></li>`,
+    <li><a href="#/p/${encodeURIComponent(p.ocid)}"><span class="entity-icon" aria-hidden="true">▤</span>
+      <span class="entity-name"><span class="nm">${esc(p.description || p.title || p.ocid)}</span><br><span class="sub">${esc(nice(p.buyer || "Sin dato"))}${p.locality ? " · " + esc(nice(p.locality)) : ""}${p.date ? " · " + esc(day(p.date)) : ""}</span></span>
+      <span class="amt">${usd(p.amount, true)} <span class="arrow" aria-hidden="true">›</span></span></a></li>`,
             )
             .join("");
           if (append) list.insertAdjacentHTML("beforeend", html);
           else
             list.innerHTML =
               html ||
-              `<li class="muted" style="padding:10px 4px">No encontramos contratos con esas palabras en ${esc(document.getElementById("pyear").value)}. Prueba con otra palabra u otro año.</li>`;
+              `<li class="muted" style="padding:10px 4px">No encontramos contratos en ${esc(year)} buscando “${esc(text)}” en “${FIELDS[field]}”. Prueba otra palabra, otro año o busca en otra opción.</li>`;
         } catch {
-          if (mine !== pSeq) return;
-          document.getElementById("pcount").textContent = "";
-          document.getElementById("pmore").hidden = true;
-          if (!append)
-            list.innerHTML = `<li class="muted" style="padding:10px 4px">El portal del SERCOP no respondió. A veces se satura; vuelve a intentarlo en unos minutos.</li>`;
+          if (mine !== seq) return;
+          count.textContent = "";
+          document.getElementById("more").hidden = true;
+          if (!append) list.innerHTML = `<li class="muted" style="padding:10px 4px">${down}</li>`;
         }
       }
-      {
-        const y = new Date().getFullYear();
-        document.getElementById("pyear").innerHTML = Array.from(
-          { length: y - 2015 + 1 },
-          (_, i) => `<option>${y - i}</option>`,
-        ).join("");
-        let t;
-        document.getElementById("pq").addEventListener("input", () => {
-          clearTimeout(t);
-          t = setTimeout(() => searchProcesses(false), 500);
-        });
-        document.getElementById("pform").addEventListener("submit", (e) => {
-          e.preventDefault();
-          clearTimeout(t);
-          searchProcesses(false);
-        });
-        for (const id of ["pfield", "pyear"])
-          document
-            .getElementById(id)
-            .addEventListener("change", () => searchProcesses(false));
-        document
-          .getElementById("pmore")
-          .addEventListener("click", () => searchProcesses(true));
-      }
 
-      function route() {
-        const m = location.hash.match(/^#\/e\/(\d{13})$/);
-        document.getElementById("home").classList.toggle("hidden", !!m);
-        document.getElementById("processes").classList.toggle("hidden", !!m);
-        document.getElementById("entity").classList.toggle("hidden", !m);
-        document.body.classList.toggle("detail-view", !!m);
-        if (m) showEntity(m[1]);
-        else document.title = "Compras públicas del Ecuador · Ecuador Abierto";
-      }
-
+      let timer;
       document.getElementById("q").addEventListener("input", () => {
-        visibleCount = 15;
-        renderResults();
+        clearTimeout(timer);
+        timer = setTimeout(() => search(false), 600);
       });
-      document.getElementById("sort").addEventListener("change", () => {
-        visibleCount = 15;
-        renderResults();
+      document.getElementById("form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        clearTimeout(timer);
+        search(false);
       });
-      document.getElementById("more").addEventListener("click", () => {
-        visibleCount += 15;
-        renderResults();
-      });
+      document.getElementById("year").addEventListener("change", () => search(false));
+      document.getElementById("more").addEventListener("click", () => search(true));
+      document.querySelectorAll("#fields .chip").forEach((c) =>
+        c.addEventListener("click", () => {
+          setField(c.dataset.f);
+          search(false);
+        }),
+      );
+
+      // ---------- one process ----------
+      async function showProcess(ocid) {
+        const el = document.getElementById("process");
+        el.innerHTML = `<div class="card muted" role="status">Consultando al SERCOP…</div>`;
+        let p;
+        try {
+          const r = await fetch(`/api/compras/processes/${encodeURIComponent(ocid)}`);
+          if (r.status === 404) {
+            el.innerHTML = `<a class="back" href="#/">← Volver a la búsqueda</a><div class="card">El SERCOP no tiene ese proceso.</div>`;
+            return;
+          }
+          if (!r.ok) throw new Error();
+          p = await r.json();
+        } catch {
+          el.innerHTML = `<a class="back" href="#/">← Volver a la búsqueda</a>
+    <div class="card"><p>${down}</p><p><button class="button" id="retry">Intentar de nuevo</button></p></div>`;
+          document.getElementById("retry").onclick = () => showProcess(ocid);
+          return;
+        }
+        const t = p.tender ?? {};
+        const title = t.description || t.title || p.ocid;
+        document.title = `${title} · Compras públicas · Ecuador Abierto`;
+        const year = (p.date ?? "").slice(0, 4) || thisYear;
+        const buyerLink = p.buyer.name
+          ? `<a href="#/?${new URLSearchParams({ buyer: p.buyer.name, year })}">${esc(nice(p.buyer.name))}</a>`
+          : "Sin dato";
+        const supplier = (s) =>
+          s.ruc
+            ? `<a href="/ruc/#/${esc(s.ruc)}">${esc(nice(s.name))}</a> <span class="muted">· RUC ${esc(s.ruc)} · <a href="/ruc/#/${esc(s.ruc)}">¿quién es?</a></span>`
+            : esc(nice(s.name));
+        el.innerHTML = `
+    <a class="back" href="#/">← Volver a la búsqueda</a>
+    <div class="card">
+      <div class="muted">${esc(t.type || t.method || "Proceso de contratación")}${t.status ? " · " + esc(t.status) : ""}</div>
+      <h2 style="font-size:1.35rem">${esc(title)}</h2>
+      <p>Compró: <b>${buyerLink}</b></p>
+      ${t.amount != null ? `<p>Presupuesto del proceso: <b>${usd(t.amount)}</b></p>` : ""}
+      <p class="muted">Código ${esc(p.ocid)} · <a href="${esc(p.url)}" rel="noopener">ver el registro oficial en el SERCOP ↗</a></p>
+    </div>
+    <div class="card">
+      <h2>A quién se le adjudicó</h2>
+      ${
+        p.awards.length
+          ? p.awards
+              .map(
+                (a) => `<div class="award">
+        <p><b>${a.amount != null ? usd(a.amount) : "Monto no indicado"}</b>${a.date ? ` · ${esc(day(a.date))}` : ""}${a.status ? ` · ${esc(a.status)}` : ""}</p>
+        <p>${a.suppliers.map(supplier).join("<br>") || "Proveedor no indicado"}</p>
+        ${a.items.length ? `<ul class="muted">${a.items.map((i) => `<li>${esc(i.description ?? "")}${i.quantity != null ? ` (${esc(i.quantity)})` : ""}</li>`).join("")}</ul>` : ""}
+      </div>`,
+              )
+              .join("<hr>")
+          : `<p class="muted">Este proceso todavía no tiene adjudicaciones publicadas.</p>`
+      }
+    </div>
+    ${
+      p.contracts.length
+        ? `<div class="card"><h2>Contratos firmados</h2><ul>${p.contracts
+            .map((c) => `<li>${usd(c.amount)}${c.dateSigned ? ` · firmado el ${esc(day(c.dateSigned))}` : ""}${c.status ? ` · ${esc(c.status)}` : ""}</li>`)
+            .join("")}</ul></div>`
+        : ""
+    }`;
+        window.scrollTo(0, 0);
+      }
+
+      // ---------- routing ----------
+      // #/p/<ocid> shows a process; #/?buyer=…&year=… runs a search (shareable).
+      function route() {
+        const m = location.hash.match(/^#\/p\/(ocds-[\w.-]{1,120})$/);
+        document.getElementById("home").classList.toggle("hidden", !!m);
+        document.getElementById("process").classList.toggle("hidden", !m);
+        document.body.classList.toggle("detail-view", !!m);
+        if (m) return showProcess(decodeURIComponent(m[1]));
+        document.title = "Compras públicas del Ecuador · Ecuador Abierto";
+        const qs = new URLSearchParams(location.hash.replace(/^#\/?\??/, ""));
+        const f = Object.keys(FIELDS).find((k) => qs.get(k));
+        if (f) {
+          setField(f);
+          document.getElementById("q").value = qs.get(f);
+          const y = qs.get("year");
+          const sel = document.getElementById("year");
+          if ([...sel.options].some((o) => o.value === y)) sel.value = y;
+          search(false);
+        }
+      }
       window.addEventListener("hashchange", route);
-      load().catch(() => {
-        document.getElementById("results").innerHTML =
-          `<li class="muted">No pudimos cargar los datos. Revisa tu conexión y vuelve a cargar la página.</li>`;
-      });
+      route();
     </script>
   </body>
 </html>

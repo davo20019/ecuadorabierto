@@ -95,6 +95,7 @@
             <li><b>Si está activo</b> y qué significa su estado.</li>
             <li><b>Desde cuándo existe</b>, para saber si es nuevo.</li>
             <li><b>Alertas del SRI</b>, como empresa fantasma.</li>
+            <li><b>Contratos con el Estado</b>, en vivo desde el SERCOP.</li>
             <li><b>Quién lo representa</b> y dónde tiene locales.</li>
             <li><b>Cada término explicado</b>, sin lenguaje tributario.</li>
             <li><b>Un enlace para compartir</b> por WhatsApp.</li>
@@ -300,7 +301,6 @@
 
         el.innerHTML = `
     <a class="back" href="#/">← Nueva consulta</a>
-    ${t.stale ? `<div class="signal">El SRI no respondió ahora. Estos datos son de la última consulta, el ${esc(when)}.</div>` : ""}
     <div class="card ruc-head">
       <div class="muted">${esc(kind(t))} · RUC ${esc(t.ruc)}</div>
       <h2 class="ruc-name">${esc(t.name)}</h2>
@@ -343,6 +343,14 @@
       </dl>
     </div>
 
+    <div class="card" id="money">
+      <div class="eyebrow"><span class="live-dot"></span> EN VIVO DESDE EL SERCOP</div>
+      <h2>Contratos con el Estado</h2>
+      <div class="result-toolbar"><span id="money-count" role="status"></span><label>Año <select id="money-year"></select></label></div>
+      <ul class="results" id="money-list"></ul>
+      <p class="muted" id="money-more"></p>
+    </div>
+
     ${b ? branchesCard(b) : ""}
 
     <p class="muted ruc-source">Fuente: SRI, consulta pública de RUC · consultado el ${esc(when)} ·
@@ -360,6 +368,70 @@
           }
         };
         wireBranches();
+        wireMoney(t);
+      }
+
+      // ---------- contracts with the State (live from SERCOP) ----------
+      const usd = (v) =>
+        v == null
+          ? ""
+          : new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(v);
+      const SUM_PAGES = 3; // SERCOP returns 10 per page; add up only when it all fits in a few
+      let moneySeq = 0;
+      async function processes(supplier, year, page) {
+        const r = await fetch(`/api/compras/processes?${new URLSearchParams({ supplier, year, page })}`);
+        if (!r.ok) throw new Error();
+        return r.json();
+      }
+      async function loadMoney(t, year) {
+        const mine = ++moneySeq;
+        const count = document.getElementById("money-count");
+        const list = document.getElementById("money-list");
+        const more = document.getElementById("money-more");
+        count.textContent = "Buscando en el SERCOP…";
+        list.innerHTML = "";
+        more.innerHTML = "";
+        try {
+          // SERCOP's supplier filter matches names; try the RUC first, then the name.
+          let key = t.ruc,
+            d = await processes(key, year, 1);
+          if (!d.total && t.name) {
+            key = t.name;
+            d = await processes(key, year, 1);
+          }
+          if (mine !== moneySeq) return;
+          let rows = d.results;
+          if (d.total && d.pages <= SUM_PAGES)
+            for (let pg = 2; pg <= d.pages; pg++) rows = rows.concat((await processes(key, year, pg)).results);
+          if (mine !== moneySeq) return;
+          if (!d.total) {
+            count.textContent = `Sin contratos con el Estado en ${year}.`;
+            return;
+          }
+          const sum = d.pages <= SUM_PAGES ? rows.reduce((s, r) => s + (r.amount ?? 0), 0) : null;
+          count.innerHTML = `<b>${n(d.total)} ${d.total === 1 ? "contrato" : "contratos"}</b> en ${year}${sum ? ` · <b>${usd(sum)}</b> en total` : ""}`;
+          list.innerHTML = rows
+            .slice(0, 10)
+            .map(
+              (p) => `<li><a href="/compras/#/p/${encodeURIComponent(p.ocid)}"><span class="entity-name"><span class="nm">${esc(p.description || p.title || p.ocid)}</span><br><span class="sub">${esc(p.buyer ?? "")}${p.date ? " · " + esc(longDate(p.date.slice(0, 10))) : ""}</span></span><span class="amt">${usd(p.amount)}</span></a></li>`,
+            )
+            .join("");
+          const all = `/compras/#/?${new URLSearchParams({ supplier: key, year })}`;
+          more.innerHTML =
+            (d.total > 10 ? `<a href="${all}">Ver los ${n(d.total)} contratos ↗</a><br>` : "") +
+            (sum == null ? "Son demasiados para sumarlos en vivo: el SERCOP los entrega de 10 en 10. " : "") +
+            "Montos de cada proceso, no pagos realizados.";
+        } catch {
+          if (mine !== moneySeq) return;
+          count.textContent = "El portal del SERCOP no responde ahora; inténtalo en unos minutos.";
+        }
+      }
+      function wireMoney(t) {
+        const sel = document.getElementById("money-year");
+        const y = new Date().getFullYear();
+        sel.innerHTML = Array.from({ length: y - 2015 + 1 }, (_, i) => `<option>${y - i}</option>`).join("");
+        sel.onchange = () => loadMoney(t, sel.value);
+        loadMoney(t, String(y));
       }
 
       // ---------- branches ----------

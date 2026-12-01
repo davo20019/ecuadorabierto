@@ -2,11 +2,9 @@
   "name": "ecuador-abierto",
   "version": "0.2.0",
   "private": true,
-  "description": "Ecuador Abierto: open data about Ecuador for people and agents. Modules: public procurement (SERCOP OCDS), central-government budget execution (MEF) and a live search of the national open-data catalog.",
+  "description": "Ecuador Abierto: public data about Ecuador for people and agents, fetched live from official sources (SERCOP, SRI, the finance ministry's report server, datosabiertos.gob.ec). No data is stored.",
   "type": "module",
   "scripts": {
-    "data": "node scripts/build-data.mjs",
-    "data:presupuesto": "node scripts/build-presupuesto.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
