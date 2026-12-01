@@ -23,6 +23,7 @@ Entity tools read a static snapshot of awards, not actual payments or total budg
 Presupuesto General del Estado only: excludes municipalities, prefectures, parishes, IESS and public companies. Figures are cumulative year to date up to the cut-off month in metadata. codificado = adjusted budget, devengado = accrued (execution), pagado = paid. Cite Ministerio de Economía y Finanzas and the dataset license in metadata.
 
 ## Module: sri (RUC registry, live)
+- Website: https://ecuadorabierto.com/ruc/ (profile at /ruc/#/{ruc})
 - REST: https://ecuadorabierto.com/api/sri/taxpayers/{ruc}
 - Tools: sri_get_taxpayer (ruc).
 

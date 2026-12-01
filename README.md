@@ -6,7 +6,7 @@ Modules:
 
 - **Compras públicas** explores Ecuador's public procurement: what public entities buy, who supplies it, and how much is awarded. Entity pages are built from SERCOP's Open Contracting Data Standard (OCDS) bulk files; contract search queries SERCOP's OCDS API live.
 - **Presupuesto** shows execution of the Presupuesto General del Estado per central-government unit: initial, adjusted, committed, accrued and paid. It comes from the finance ministry's eSIGEF system (now Ministerio de Desarrollo Económico y Productivo): its monthly open-data files on datosabiertos.gob.ec when they cover the period, otherwise its public budget report server, which is current to the last closed month.
-- **SRI** looks up any taxpayer in the SRI's RUC registry (status, activity, regime, dates, legal representatives, every branch with its address, and the SRI's ghost-taxpayer flags). It calls the endpoints behind the SRI's public Consulta de RUC page live and returns what that page shows; they are not a published API and may change.
+- **SRI** looks up any taxpayer in the SRI's RUC registry (status, activity, regime, dates, legal representatives, every branch with its address, and the SRI's ghost-taxpayer flags). It calls the endpoints behind the SRI's public Consulta de RUC page live and returns what that page shows; they are not a published API and may change. The `/ruc/` page shows a profile in plain Spanish: a status verdict, SRI alerts, every tax term explained, branches by province and a WhatsApp share link.
 - **Catálogo de datos** searches Ecuador's national open-data catalog (datosabiertos.gob.ec) live through its CKAN API.
 
 Modules are added only where an upstream API exists to find or query the data. Elections (CNE), INEC census tables, National Assembly and Contraloría were evaluated and are not built: their sources have no API, sit behind bot protection, or publish no machine-readable files.
@@ -33,6 +33,7 @@ Each module uses the same layout, so adding one means adding a data script, a pa
 - Explore monthly amounts, top suppliers, largest awards, and neutral review signals.
 - Search individual contracts live in SERCOP's OCDS API.
 - See each ministry's budget, how much it has spent, and in what.
+- Look up any RUC or cédula on `/ruc/` and read the result in plain Spanish, with a shareable link.
 - Check any supplier's RUC status, representatives, branches and SRI flags.
 - Search the national open-data catalog and reach the original files.
 - Query everything through REST or 14 MCP tools.

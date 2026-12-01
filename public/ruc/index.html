@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>¿Quién es este negocio? Consulta de RUC · Ecuador Abierto</title>
+    <meta
+      name="description"
+      content="Escribe un RUC o una cédula y mira, en palabras sencillas, si el negocio está activo, desde cuándo, qué hace, quién lo representa, dónde tiene locales y si el SRI le puso alguna alerta."
+    />
+    <link rel="canonical" href="https://ecuadorabierto.com/ruc/" />
+    <meta name="theme-color" content="#034ea2" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ecuador Abierto" />
+    <meta property="og:locale" content="es_EC" />
+    <meta property="og:url" content="https://ecuadorabierto.com/ruc/" />
+    <meta property="og:title" content="¿Quién es este negocio? · Ecuador Abierto" />
+    <meta
+      property="og:description"
+      content="Consulta cualquier RUC en palabras sencillas: si está activo, desde cuándo, quién lo representa y si el SRI le puso alertas."
+    />
+    <meta property="og:image" content="https://ecuadorabierto.com/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://ecuadorabierto.com/og.png" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#explorer">Ir al buscador</a>
+    <nav class="topbar wrap">
+      <a class="wordmark" href="/">
+        <img class="mark" src="/favicon.svg" alt="" width="32" height="32" />
+        Ecuador Abierto<span class="wordmark-light"> / RUC</span></a
+      >
+      <div>
+        <a href="#explorer">Buscar</a
+        ><a href="/developers"
+          >Para programadores <span aria-hidden="true">↗</span></a
+        >
+      </div>
+    </nav>
+    <header>
+      <div class="wrap">
+        <div class="eyebrow">
+          <span class="live-dot"></span> EN VIVO DESDE EL SRI
+        </div>
+        <h1>¿Quién es este negocio?<br /><em>En palabras sencillas.</em></h1>
+        <p class="intro">
+          Antes de pagarle a alguien o para saber a quién le compra el Estado:
+          escribe su RUC o cédula y mira si está activo, desde cuándo, qué hace,
+          quién lo representa y si el SRI le puso alguna alerta.
+        </p>
+        <a class="hero-link" href="#explorer">Consultar <span>↓</span></a>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section id="home">
+        <div class="card explorer" id="explorer">
+          <div class="eyebrow">CONSULTA</div>
+          <h2>Escribe un RUC o una cédula</h2>
+          <p class="muted">
+            El RUC tiene 13 números y está en cualquier factura. Si solo tienes
+            la cédula de una persona (10 números), también sirve.
+          </p>
+          <form class="search ruc-search" id="form" novalidate>
+            <input
+              id="q"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="Ej.: 1790016919001"
+              aria-label="RUC o cédula"
+              aria-describedby="hint"
+            />
+            <button class="button" type="submit">Consultar</button>
+          </form>
+          <p class="ruc-hint" id="hint" role="status"></p>
+          <p class="muted ruc-examples">
+            Prueba con:
+            <a href="#/1790016919001">Corporación Favorita</a> ·
+            <a href="#/1760003410001">Municipio de Quito</a> ·
+            <a href="#/1790053881001">Empresa Eléctrica Quito</a>
+          </p>
+        </div>
+
+        <div class="card">
+          <h2>Qué vas a ver</h2>
+          <ul class="ruc-list">
+            <li><b>Si está activo</b> y qué significa su estado.</li>
+            <li><b>Desde cuándo existe</b>, para saber si es nuevo.</li>
+            <li><b>Alertas del SRI</b>, como empresa fantasma.</li>
+            <li><b>Quién lo representa</b> y dónde tiene locales.</li>
+            <li><b>Cada término explicado</b>, sin lenguaje tributario.</li>
+            <li><b>Un enlace para compartir</b> por WhatsApp.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="profile" class="hidden"></section>
+    </main>
+
+    <footer class="wrap">
+      <p>
+        <b>De dónde salen estos datos:</b> se consultan en vivo en la
+        <a
+          href="https://srienlinea.sri.gob.ec/sri-en-linea/SriRucWeb/ConsultaRuc/Consultas/consultaRuc"
+          rel="noopener"
+          >consulta pública de RUC del SRI</a
+        >, la misma que cualquiera puede abrir. Ecuador Abierto solo la presenta
+        en palabras sencillas. Las alertas son determinaciones del SRI, no de
+        Ecuador Abierto.
+      </p>
+      <p>
+        Los datos de personas naturales son datos personales: úsalos con un fin
+        legítimo. Ecuador Abierto es un proyecto independiente; no es una página
+        del gobierno.
+      </p>
+    </footer>
+
+    <nav class="tabbar" aria-label="Secciones">
+      <a href="/"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a
+      >
+      <a href="/compras/"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Compras</a
+      >
+      <a href="/presupuesto/"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Presupuesto</a
+      >
+      <a href="/ruc/" aria-current="page"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13.5h3"/></svg>RUC</a
+      >
+      <a href="/datos/"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="2.5"/><path d="M4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5"/></svg>Datos</a
+      >
+    </nav>
+
+    <script>
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const longDate = (d) =>
+        d
+          ? new Date(d + "T12:00:00").toLocaleDateString("es-EC", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })
+          : null;
+      // "CORPORACION FAVORITA C.A." -> "Corporacion Favorita C.A." is worse than
+      // the SRI's capitals for legal names, so names stay as published.
+      const sentence = (s) =>
+        s ? s.charAt(0) + s.slice(1).toLowerCase() : "";
+      const n = (x) => x.toLocaleString("es-EC");
+
+      // Plain-language explanations shown behind each ⓘ.
+      const HELP = {
+        ACTIVO: "Está registrado en el SRI y puede emitir facturas.",
+        SUSPENDIDO:
+          "Dejó de tener actividad por un tiempo, por decisión propia o del SRI. Mientras esté así no debería emitir facturas.",
+        PASIVO:
+          "La empresa dejó de operar o está cerrando. No puede emitir facturas.",
+        CANCELADO:
+          "El RUC fue cerrado de forma definitiva. No puede emitir facturas.",
+        contabilidad:
+          "Debe llevar contabilidad formal firmada por un contador. Aplica a las empresas y a las personas con ingresos o capital altos.",
+        retencion:
+          "El SRI le encargó quedarse con una parte de los impuestos cuando paga a sus proveedores y entregarla al Estado.",
+        especial:
+          "El SRI lo designó por su tamaño o importancia, y lo controla más de cerca.",
+        GENERAL: "La forma normal de declarar impuestos.",
+        RIMPE:
+          "Un régimen simplificado para negocios pequeños y emprendedores, con declaraciones más sencillas.",
+        fantasma:
+          "Según el SRI, este contribuyente no tiene capacidad real para hacer lo que declara (por ejemplo, no tiene local, empleados ni bienes). Estas figuras suelen usarse para emitir facturas falsas.",
+        inexistentes:
+          "Según el SRI, algunas facturas o transacciones de este contribuyente no ocurrieron en realidad.",
+      };
+      const help = (key, label) =>
+        HELP[key]
+          ? `<details class="ruc-help"><summary>${label} <span class="ruc-i" aria-label="¿Qué significa?">ⓘ</span></summary><p>${esc(HELP[key])}</p></details>`
+          : `<span class="ruc-tag">${label}</span>`;
+
+      // Accepts what people paste or type: spaces, dashes and dots are ignored,
+      // and a 10-digit cédula becomes its RUC by adding 001.
+      function parse(raw) {
+        const d = String(raw).replace(/[\s.\-]/g, "");
+        if (!d) return { error: "Escribe un RUC (13 números) o una cédula (10 números)." };
+        if (/\D/.test(d)) return { error: "Escribe solo números: un RUC tiene 13 y una cédula 10." };
+        if (d.length === 10) return { ruc: d + "001" };
+        if (d.length === 13) return { ruc: d };
+        return {
+          error: `Un RUC tiene 13 números y una cédula 10; escribiste ${d.length}. Revisa que no falte ni sobre ninguno.`,
+        };
+      }
+
+      const hint = document.getElementById("hint");
+      document.getElementById("form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const p = parse(document.getElementById("q").value);
+        hint.textContent = p.error ?? "";
+        hint.classList.toggle("ruc-error", !!p.error);
+        if (p.ruc) location.hash = "#/" + p.ruc;
+      });
+
+      function kind(t) {
+        if (t.ruc[2] === "6") return "Entidad pública";
+        if (/PERSONA/i.test(t.type ?? "")) return "Persona natural";
+        if (t.ruc[2] === "9" || /SOCIEDAD/i.test(t.type ?? "")) return "Empresa";
+        return sentence(t.type) || "Contribuyente";
+      }
+      function age(started) {
+        if (!started) return null;
+        const s = new Date(started + "T12:00:00");
+        const months =
+          (new Date().getFullYear() - s.getFullYear()) * 12 +
+          new Date().getMonth() -
+          s.getMonth();
+        if (months < 1) return { text: "empezó este mes", young: true };
+        if (months < 12)
+          return { text: `empezó hace ${months} ${months === 1 ? "mes" : "meses"}`, young: true };
+        const y = Math.floor(months / 12);
+        return { text: `desde ${s.getFullYear()} (${y} ${y === 1 ? "año" : "años"})`, young: false };
+      }
+      const statusClass = (s) =>
+        s === "ACTIVO" ? "ok" : s === "SUSPENDIDO" ? "warn" : "off";
+
+      let current = null;
+
+      async function showProfile(ruc) {
+        const el = document.getElementById("profile");
+        el.innerHTML = `<div class="card muted" role="status">Consultando al SRI…</div>`;
+        let t;
+        try {
+          const r = await fetch(`/api/sri/taxpayers/${ruc}`);
+          if (r.status === 404) {
+            el.innerHTML = `<a class="back" href="#/">← Nueva consulta</a>
+    <div class="card"><h2>No encontramos ese número</h2>
+      <p>El SRI no tiene ningún contribuyente con el RUC <b>${esc(ruc)}</b>. Revisa que esté bien escrito; si es una cédula, puede que esa persona no tenga RUC.</p>
+      <p><a href="#/">Hacer otra consulta</a></p></div>`;
+            return;
+          }
+          if (!r.ok) throw new Error();
+          t = await r.json();
+        } catch {
+          el.innerHTML = `<a class="back" href="#/">← Nueva consulta</a>
+    <div class="card"><h2>El SRI no responde ahora</h2>
+      <p>Su sistema de consulta puede estar caído o lento. Espera un momento y vuelve a intentarlo.</p>
+      <p><button class="button" id="retry">Intentar de nuevo</button></p></div>`;
+          document.getElementById("retry").onclick = () => showProfile(ruc);
+          return;
+        }
+        current = t;
+        render(t);
+        window.scrollTo(0, 0);
+      }
+
+      function render(t) {
+        const el = document.getElementById("profile");
+        document.title = `${t.name} · RUC ${t.ruc} · Ecuador Abierto`;
+        const a = age(t.dates.started);
+        const status = t.status ?? "SIN ESTADO";
+        const alerts = [];
+        if (t.ghostTaxpayer)
+          alerts.push(
+            `<b>El SRI lo marcó como “contribuyente fantasma”.</b> ${esc(HELP.fantasma)}`,
+          );
+        if (t.nonexistentTransactions)
+          alerts.push(
+            `<b>El SRI le registró “transacciones inexistentes”.</b> ${esc(HELP.inexistentes)}`,
+          );
+        const fetched = new Date(t.fetchedAt);
+        const when = fetched.toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" });
+        const reps = t.legalRepresentatives ?? [];
+        const b = t.branches;
+        const regime = t.regime
+          ? help(/RIMPE/i.test(t.regime) ? "RIMPE" : "GENERAL", `Régimen ${sentence(t.regime)}${t.category ? " · " + sentence(t.category) : ""}`)
+          : "";
+        const duties = [
+          t.keepsAccounts && help("contabilidad", "Lleva contabilidad"),
+          t.withholdingAgent && help("retencion", "Agente de retención"),
+          t.specialTaxpayer && help("especial", "Contribuyente especial"),
+          regime,
+        ].filter(Boolean);
+
+        el.innerHTML = `
+    <a class="back" href="#/">← Nueva consulta</a>
+    ${t.stale ? `<div class="signal">El SRI no respondió ahora. Estos datos son de la última consulta, el ${esc(when)}.</div>` : ""}
+    <div class="card ruc-head">
+      <div class="muted">${esc(kind(t))} · RUC ${esc(t.ruc)}</div>
+      <h2 class="ruc-name">${esc(t.name)}</h2>
+      <div class="ruc-verdict">
+        <span class="ruc-badge ${statusClass(status)}">${esc(sentence(status))}</span>
+        ${a ? `<span>${esc(a.text)}</span>` : ""}
+      </div>
+      <p class="ruc-status-text">${esc(HELP[status] ?? "")}${t.statusReason ? ` Motivo según el SRI: ${esc(sentence(t.statusReason))}.` : ""}${t.dates.ceased ? ` Dejó de operar el ${esc(longDate(t.dates.ceased))}.` : ""}</p>
+      ${
+        alerts.length
+          ? `<div class="ruc-alert" role="alert">${alerts.map((x) => `<p>⚠ ${x}</p>`).join("")}<p class="ruc-small">Es una determinación del SRI, publicada en su consulta de RUC.</p></div>`
+          : `<p class="ruc-clean">✔ Sin alertas del SRI</p>`
+      }
+      ${a?.young && status === "ACTIVO" ? `<p class="ruc-note">Es un contribuyente nuevo. No es algo malo por sí solo, pero conviene tenerlo en cuenta si va a recibir un pago grande o un contrato.</p>` : ""}
+      <div class="ruc-share">
+        <a class="button" id="wa" target="_blank" rel="noopener">Compartir por WhatsApp</a>
+        <button class="button ruc-secondary" id="copy" type="button">Copiar enlace</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <dl class="ruc-facts">
+        ${t.activity ? `<dt>Qué hace</dt><dd>${esc(sentence(t.activity))}</dd>` : ""}
+        ${
+          reps.length
+            ? `<dt>${reps.length === 1 ? "Representante legal" : "Representantes legales"}</dt><dd>${reps
+                .map((r) => `${esc(r.name)}${r.id ? ` <span class="muted">· cédula ${esc(r.id)}</span>` : ""}`)
+                .join("<br>")}</dd>`
+            : ""
+        }
+        ${duties.length ? `<dt>Obligaciones con el SRI</dt><dd class="ruc-duties">${duties.join("")}</dd>` : ""}
+        <dt>Fechas</dt><dd>${[
+          t.dates.started && `Inicio de actividades: ${esc(longDate(t.dates.started))}`,
+          t.dates.restarted && `Reinicio: ${esc(longDate(t.dates.restarted))}`,
+          t.dates.ceased && `Cese: ${esc(longDate(t.dates.ceased))}`,
+          t.dates.updated && `Última actualización en el SRI: ${esc(longDate(t.dates.updated))}`,
+        ]
+          .filter(Boolean)
+          .join("<br>")}</dd>
+      </dl>
+    </div>
+
+    ${b ? branchesCard(b) : ""}
+
+    <p class="muted ruc-source">Fuente: SRI, consulta pública de RUC · consultado el ${esc(when)} ·
+      <a href="${esc(t.url)}" rel="noopener">ver en el SRI ↗</a></p>`;
+
+        const link = `https://ecuadorabierto.com/ruc/#/${t.ruc}`;
+        const msg = `Consulté el RUC de ${t.name} en Ecuador Abierto: ${sentence(status).toLowerCase()}${alerts.length ? ", con alertas del SRI" : ", sin alertas del SRI"}. ${link}`;
+        document.getElementById("wa").href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+        document.getElementById("copy").onclick = async (e) => {
+          try {
+            await navigator.clipboard.writeText(link);
+            e.target.textContent = "¡Enlace copiado!";
+          } catch {
+            prompt("Copia este enlace:", link);
+          }
+        };
+        wireBranches();
+      }
+
+      // ---------- branches ----------
+      let branchFilter = "";
+      const province = (addr) => (addr ?? "").split(" / ")[0].trim() || "Sin provincia";
+      function branchesCard(b) {
+        const provs = Object.entries(b.openByProvince).sort((x, y) => y[1] - x[1]);
+        const closed = b.total - b.open;
+        return `
+    <div class="card">
+      <h2>Locales</h2>
+      <p>${n(b.open)} ${b.open === 1 ? "abierto" : "abiertos"}${closed ? ` · ${n(closed)} ${closed === 1 ? "cerrado" : "cerrados"}` : ""}${provs.length > 1 ? ` · en ${provs.length} provincias` : ""}.
+      ${b.headOffice ? `<br><span class="muted">Matriz: ${esc(b.headOffice.location ?? b.headOffice.name ?? "")}</span>` : ""}</p>
+      ${
+        b.list?.length > 1
+          ? `<div class="chips" id="prov-chips"><button class="chip" aria-pressed="true" data-p="">Todas</button>${provs
+              .map(([p, c]) => `<button class="chip" aria-pressed="false" data-p="${esc(p)}">${esc(sentence(p))} ${n(c)}</button>`)
+              .join("")}</div>`
+          : ""
+      }
+      <ul class="ruc-branches" id="branch-list"></ul>
+      <button class="more" id="branch-more" hidden>Ver más ↓</button>
+    </div>`;
+      }
+      let shown = 20;
+      function drawBranches() {
+        const list = (current.branches?.list ?? [])
+          .filter((x) => !branchFilter || (x.status === "ABIERTO" && province(x.address) === branchFilter))
+          .sort((x, y) => y.headOffice - x.headOffice || (x.status === "ABIERTO" ? 0 : 1) - (y.status === "ABIERTO" ? 0 : 1));
+        const ul = document.getElementById("branch-list");
+        if (!ul) return;
+        ul.innerHTML = list
+          .slice(0, shown)
+          .map(
+            (x) => `<li><b>${esc(x.name || "Sin nombre comercial")}</b>${x.headOffice ? ` <span class="ruc-tag">Matriz</span>` : ""}${x.status !== "ABIERTO" ? ` <span class="ruc-tag off">Cerrado</span>` : ""}
+          <br><span class="muted">${esc(x.address ?? "Sin dirección")}</span></li>`,
+          )
+          .join("");
+        const more = document.getElementById("branch-more");
+        more.hidden = list.length <= shown;
+        more.textContent = `Ver más (${n(list.length - shown)}) ↓`;
+      }
+      function wireBranches() {
+        branchFilter = "";
+        shown = 20;
+        drawBranches();
+        document.getElementById("branch-more")?.addEventListener("click", () => {
+          shown += 50;
+          drawBranches();
+        });
+        document.querySelectorAll("#prov-chips .chip").forEach((c) =>
+          c.addEventListener("click", () => {
+            document.querySelectorAll("#prov-chips .chip").forEach((o) => o.setAttribute("aria-pressed", String(o === c)));
+            branchFilter = c.dataset.p;
+            shown = 20;
+            drawBranches();
+          }),
+        );
+      }
+
+      function route() {
+        const m = location.hash.match(/^#\/(\d{13})$/);
+        document.getElementById("home").classList.toggle("hidden", !!m);
+        document.getElementById("profile").classList.toggle("hidden", !m);
+        document.body.classList.toggle("detail-view", !!m);
+        if (m) {
+          document.getElementById("q").value = m[1];
+          showProfile(m[1]);
+        } else document.title = "¿Quién es este negocio? Consulta de RUC · Ecuador Abierto";
+      }
+      window.addEventListener("hashchange", route);
+      route();
+    </script>
+  </body>
+</html>

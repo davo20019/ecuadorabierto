@@ -994,7 +994,7 @@ a.module:hover {
 
   .tabbar {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     position: fixed;
     left: 0;
     right: 0;
@@ -1032,5 +1032,195 @@ a.module:hover {
   }
   .tabbar a[aria-current="page"] svg {
     fill: var(--bar-soft);
+  }
+}
+
+/* ---------- RUC lookup ---------- */
+.ruc-search {
+  gap: 8px;
+}
+.ruc-search input {
+  font-size: 18px;
+  letter-spacing: 0.04em;
+}
+.ruc-search .button {
+  font-size: 15px;
+  cursor: pointer;
+}
+.ruc-hint {
+  min-height: 1.4em;
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.ruc-error {
+  color: var(--flag-red);
+}
+.ruc-examples a {
+  white-space: nowrap;
+}
+.ruc-list {
+  padding-left: 18px;
+  line-height: 1.9;
+  font-size: 15px;
+}
+.ruc-name {
+  font-size: 1.5rem;
+  margin: 4px 0 12px;
+  overflow-wrap: anywhere;
+}
+.ruc-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+.ruc-badge {
+  font-weight: 700;
+  font-size: 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.ruc-badge.ok {
+  background: #dcf3e3;
+  color: #12632f;
+}
+.ruc-badge.warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+.ruc-badge.off {
+  background: #e7eaf0;
+  color: #3c4a60;
+}
+.ruc-status-text {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.ruc-clean {
+  color: #12632f;
+  font-weight: 600;
+  font-size: 15px;
+}
+.ruc-alert {
+  background: #fde7e5;
+  color: #7a1a12;
+  border-left: 4px solid var(--flag-red);
+  padding: 4px 16px;
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.ruc-small {
+  font-size: 12px;
+}
+.ruc-note {
+  background: var(--bg);
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.ruc-share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.ruc-share .button {
+  font-size: 14px;
+  cursor: pointer;
+}
+.ruc-share a.button {
+  background: #1a8d4a;
+}
+.ruc-secondary {
+  background: var(--bar-soft);
+  color: var(--brand);
+}
+.ruc-facts {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) 1fr;
+  gap: 14px 20px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.ruc-facts dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.ruc-facts dd {
+  margin: 0;
+}
+.ruc-duties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ruc-help {
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.ruc-help[open] {
+  flex-basis: 100%;
+}
+.ruc-help summary {
+  cursor: pointer;
+  list-style: none;
+}
+.ruc-help summary::-webkit-details-marker {
+  display: none;
+}
+.ruc-help p {
+  margin: 6px 0 2px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.ruc-i {
+  color: var(--brand);
+}
+.ruc-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--bar-soft);
+  color: var(--brand);
+}
+.ruc-tag.off {
+  background: #e7eaf0;
+  color: #3c4a60;
+}
+.ruc-branches {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.ruc-branches li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ruc-source {
+  margin: 4px 4px 24px;
+}
+@media (max-width: 640px) {
+  .ruc-facts {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .ruc-facts dd {
+    margin-bottom: 12px;
+  }
+  .ruc-name {
+    font-size: 1.25rem;
+  }
+  .ruc-share .button {
+    flex: 1;
+    text-align: center;
   }
 }
