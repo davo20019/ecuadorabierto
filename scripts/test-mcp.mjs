@@ -9,10 +9,10 @@ const client = new Client({
 await client.connect(new StreamableHTTPClientTransport(new URL("/mcp", base)));
 try {
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 13);
+  assert.equal(tools.length, 14);
   assert.ok(tools.every((t) => t.annotations.readOnlyHint));
   assert.ok(
-    tools.every((t) => /^(compras|presupuesto|datos)_/.test(t.name)),
+    tools.every((t) => /^(compras|presupuesto|datos|sri)_/.test(t.name)),
   );
   const call = async (name, args = {}) => {
     const r = await client.callTool({ name, arguments: args });
@@ -82,6 +82,19 @@ try {
       id: sets.data.results[0].id,
     });
     assert.ok(Array.isArray(set.data.files));
+    // A natural person's RUC (third digit < 6) is refused before SRI is called.
+    assert.equal(
+      (
+        await client.callTool({
+          name: "sri_get_taxpayer",
+          arguments: { ruc: "1700000000001" },
+        })
+      ).isError,
+      true,
+    );
+    const company = await call("sri_get_taxpayer", { ruc: "1790016919001" });
+    assert.ok(company.data.name && company.data.status);
+    assert.ok(!JSON.stringify(company).includes("representante"));
     const pubs = await call("datos_list_publishers");
     assert.ok(pubs.data.length > 1);
   }
@@ -155,7 +168,7 @@ try {
   ])
     assert.equal((await fetch(base + path)).status, 200, path);
   console.log(
-    "PASS: MCP initialization, 13 tools, metadata resource, compras and presupuesto search, accent matching, pagination, details, province scopes, live SERCOP and CKAN tools (unless SKIP_LIVE), invalid input, missing entity, unknown tool, CORS, malformed and oversized requests, and website/API routes (including legacy aliases).",
+    "PASS: MCP initialization, 14 tools, metadata resource, compras and presupuesto search, accent matching, pagination, details, province scopes, live SERCOP, SRI and CKAN tools (unless SKIP_LIVE), invalid input, missing entity, unknown tool, CORS, malformed and oversized requests, and website/API routes (including legacy aliases).",
   );
 } finally {
   await client.close();

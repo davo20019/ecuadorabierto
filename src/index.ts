@@ -3,6 +3,7 @@ import {
   UpstreamError,
   getDataset,
   getProcess,
+  getTaxpayer,
   listPublishers,
   searchDatasets,
   searchProcesses,
@@ -174,6 +175,12 @@ export default {
     // GET /api/presupuesto/groups
     if (p === "/api/presupuesto/groups")
       return json(await asset(env, req, "/data/presupuesto/groups.json"));
+
+    // ---------- sri (live, SRI public RUC lookup) ----------
+
+    // GET /api/sri/taxpayers/:ruc   (companies and public entities only)
+    const st = p.match(/^\/api\/sri\/taxpayers\/(\d{13})$/);
+    if (st) return live(() => getTaxpayer(st[1]));
 
     // ---------- datos (live, datosabiertos.gob.ec CKAN API) ----------
 

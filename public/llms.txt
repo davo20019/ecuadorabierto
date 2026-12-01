@@ -12,7 +12,7 @@ Open data about Ecuador, organized in modules. Independent project, not an offic
 - Live tools (SERCOP OCDS API): compras_search_processes (year, query, buyer, supplier, page), compras_get_process (ocid).
 - Resource: ecuador-abierto://compras/dataset/info
 
-Entity tools read a static snapshot of awards, not actual payments or total budgets; check metadata for coverage. Process tools query SERCOP live and fail when it is unavailable. Province is inferred from buyer RUC. Signals are not evidence of wrongdoing. Supplier identifiers are omitted. Cite SERCOP and CC BY 3.0 EC.
+Entity tools read a static snapshot of awards, not actual payments or total budgets; check metadata for coverage. Process tools query SERCOP live and fail when it is unavailable. Province is inferred from buyer RUC. Signals are not evidence of wrongdoing. Supplier identifiers are omitted, except company RUCs in compras_get_process, which can be passed to sri_get_taxpayer. Cite SERCOP and CC BY 3.0 EC.
 
 ## Module: presupuesto (central-government budget execution from MEF)
 - Website: https://ecuadorabierto.com/presupuesto/
@@ -21,6 +21,12 @@ Entity tools read a static snapshot of awards, not actual payments or total budg
 - Resource: ecuador-abierto://presupuesto/dataset/info
 
 Presupuesto General del Estado only: excludes municipalities, prefectures, parishes, IESS and public companies. Figures are cumulative year to date up to the cut-off month in metadata. codificado = adjusted budget, devengado = accrued (execution), pagado = paid. Cite Ministerio de Economía y Finanzas and the dataset license in metadata.
+
+## Module: sri (RUC registry, live)
+- REST: https://ecuadorabierto.com/api/sri/taxpayers/{ruc}
+- Tools: sri_get_taxpayer (ruc).
+
+Companies and public entities only (RUC third digit 9 or 6); natural persons are rejected and legal representatives are never returned. Reads the SRI's public Consulta de RUC page endpoints, which are not a published API and may stop working. ghostTaxpayer and nonexistentTransactions are the SRI's own designations; report them as such.
 
 ## Module: datos (open-data catalog, live)
 - Website: https://ecuadorabierto.com/datos/

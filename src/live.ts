@@ -2,6 +2,9 @@
 //
 // - SERCOP OCDS API: search procurement processes and read one record by ocid.
 // - datosabiertos.gob.ec CKAN API: search and describe Ecuador's open-data catalog.
+// - SRI RUC lookup: the endpoints behind SRI's public "Consulta de RUC" page. They are
+//   not a published API and may change without notice; only companies and public
+//   entities are looked up, and legal representatives are never returned.
 //
 // Upstream servers are slow, return 503s, and SERCOP allows 60 requests per window per
 // IP (shared with every other Worker on the same Cloudflare egress IP). So every call
@@ -11,6 +14,8 @@
 
 const SERCOP = "https://datosabiertos.compraspublicas.gob.ec/PLATAFORMA/api";
 const CKAN = "https://www.datosabiertos.gob.ec/api/3/action";
+const SRI =
+  "https://srienlinea.sri.gob.ec/sri-catastro-sujeto-servicio-internet/rest";
 
 export class UpstreamError extends Error {
   constructor(
@@ -23,7 +28,12 @@ export class UpstreamError extends Error {
 
 // How long a cached answer counts as fresh, in seconds. Copies are kept for a week
 // so they can stand in when the source is unavailable.
-const FRESH = { search: 3600, record: 6 * 3600, catalog: 6 * 3600 };
+const FRESH = {
+  search: 3600,
+  record: 6 * 3600,
+  catalog: 6 * 3600,
+  taxpayer: 24 * 3600,
+};
 const KEEP = 7 * 24 * 3600;
 
 // Freshness of a live answer, included in API and MCP results.
@@ -177,7 +187,12 @@ export async function searchProcesses(p: {
   };
 }
 
-type Party = { name?: string };
+type Party = { id?: string; name?: string };
+
+// RUC third digit: 9 = company (sociedad), 6 = public entity, 0-5 = natural person,
+// whose RUC is their cédula plus 001. Only the first two are ever published.
+export const isOrgRuc = (ruc: string | null | undefined): ruc is string =>
+  !!ruc && /^\d{2}[69]\d{10}$/.test(ruc);
 type Release = {
   ocid: string;
   date?: string;
@@ -243,7 +258,13 @@ export async function getProcess(ocid: string) {
       date: a.date ?? null,
       status: a.status ?? null,
       amount: num(a.value?.amount),
-      suppliers: (a.suppliers ?? []).map((s) => s.name ?? "").filter(Boolean),
+      // Company RUCs let agents chain into sri_get_taxpayer; people's are dropped.
+      suppliers: (a.suppliers ?? [])
+        .filter((s) => s.name)
+        .map((s) => {
+          const ruc = (s.id?.match(/(\d{13})/) || [])[1];
+          return { name: s.name!, ruc: isOrgRuc(ruc) ? ruc : null };
+        }),
       description: a.description ?? null,
       items: (a.items ?? []).slice(0, 25).map((i) => ({
         description: i.description ?? null,
@@ -390,4 +411,117 @@ export async function listPublishers() {
   return r
     .map((o) => ({ id: o.name, name: o.title.trim(), datasets: o.package_count }))
     .sort((a, b) => b.datasets - a.datasets);
+}
+
+// ---------- SRI (RUC registry) ----------
+
+export const SRI_SOURCE = {
+  source: "SRI, Consulta de RUC (public lookup, not a published API)",
+  sourceUrl:
+    "https://srienlinea.sri.gob.ec/sri-en-linea/SriRucWeb/ConsultaRuc/Consultas/consultaRuc",
+  license: "Public registry information; no reuse license published",
+};
+
+type SriTaxpayer = {
+  numeroRuc: string;
+  razonSocial: string;
+  estadoContribuyenteRuc: string | null;
+  actividadEconomicaPrincipal: string | null;
+  tipoContribuyente: string | null;
+  regimen: string | null;
+  categoria: string | null;
+  obligadoLlevarContabilidad: string | null;
+  agenteRetencion: string | null;
+  contribuyenteEspecial: string | null;
+  informacionFechasContribuyente?: {
+    fechaInicioActividades?: string;
+    fechaCese?: string;
+    fechaReinicioActividades?: string;
+    fechaActualizacion?: string;
+  };
+  motivoCancelacionSuspension: string | null;
+  contribuyenteFantasma: string | null;
+  transaccionesInexistente: string | null;
+  // representantesLegales is deliberately never read.
+};
+type SriBranch = {
+  nombreFantasiaComercial: string | null;
+  direccionCompleta: string | null;
+  estado: string | null;
+  matriz: string | null;
+};
+
+const yes = (v: string | null | undefined) =>
+  v === "SI" ? true : v === "NO" ? false : null;
+// "1957-11-30 00:00:00.0" -> "1957-11-30"; "" -> null
+const day = (v: string | null | undefined) => v?.slice(0, 10) || null;
+// "PICHINCHA / QUITO / IÑAQUITO / street" -> "PICHINCHA / QUITO / IÑAQUITO"
+const place = (v: string | null | undefined) =>
+  v?.split(" / ").slice(0, 3).join(" / ").trim() || null;
+
+export async function getTaxpayer(ruc: string) {
+  if (!isOrgRuc(ruc))
+    throw new UpstreamError(
+      "Only company (third digit 9) and public-entity (third digit 6) RUCs can be looked up. Natural persons are excluded.",
+      400,
+    );
+  const got = await getJson(
+    `${SRI}/ConsultaRuc/obtenerPorNumerosRuc?&ruc=${ruc}`,
+    "SRI",
+    FRESH.taxpayer,
+  );
+  const t = (got.body as { contribuyentes?: SriTaxpayer[] })
+    ?.contribuyentes?.[0];
+  if (!t) throw new UpstreamError("Not found", 404);
+  // Branches are context, not essential: a failure there does not fail the lookup.
+  let branches: SriBranch[] | null = null;
+  try {
+    const b = await getJson(
+      `${SRI}/Establecimiento/consultarPorNumeroRuc?numeroRuc=${ruc}`,
+      "SRI",
+      FRESH.taxpayer,
+    );
+    if (Array.isArray(b.body)) branches = b.body as SriBranch[];
+  } catch {}
+  const dates = t.informacionFechasContribuyente ?? {};
+  const head = branches?.find((b) => b.matriz === "SI");
+  const byProvince: Record<string, number> = {};
+  for (const b of branches ?? [])
+    if (b.estado === "ABIERTO") {
+      const p = b.direccionCompleta?.split(" / ")[0]?.trim() || "?";
+      byProvince[p] = (byProvince[p] ?? 0) + 1;
+    }
+  return {
+    ruc: t.numeroRuc,
+    name: t.razonSocial,
+    status: t.estadoContribuyenteRuc,
+    statusReason: t.motivoCancelacionSuspension,
+    type: t.tipoContribuyente,
+    regime: t.regimen,
+    category: t.categoria,
+    activity: t.actividadEconomicaPrincipal,
+    keepsAccounts: yes(t.obligadoLlevarContabilidad),
+    withholdingAgent: yes(t.agenteRetencion),
+    specialTaxpayer: yes(t.contribuyenteEspecial),
+    // SRI's own designations; a "SI" is SRI's finding, not ours.
+    ghostTaxpayer: yes(t.contribuyenteFantasma),
+    nonexistentTransactions: yes(t.transaccionesInexistente),
+    dates: {
+      started: day(dates.fechaInicioActividades),
+      ceased: day(dates.fechaCese),
+      restarted: day(dates.fechaReinicioActividades),
+      updated: day(dates.fechaActualizacion),
+    },
+    branches: branches && {
+      total: branches.length,
+      open: branches.filter((b) => b.estado === "ABIERTO").length,
+      headOffice: head
+        ? { name: head.nombreFantasiaComercial, location: place(head.direccionCompleta) }
+        : null,
+      openByProvince: byProvince,
+    },
+    url: SRI_SOURCE.sourceUrl,
+    fetchedAt: got.fetchedAt,
+    stale: got.stale,
+  };
 }
